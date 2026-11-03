@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 130" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8fe8"/><stop offset="1" stop-color="#bfe3fa"/></linearGradient>
+    <linearGradient id="bus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe9f6"/></linearGradient>
+  </defs>
+  <rect width="600" height="130" fill="url(#sky)"/>
+  <polygon points="0,95 70,45 130,80 210,30 300,85 380,40 470,82 540,50 600,78 600,130 0,130" fill="#3b82c4" opacity=".75"/>
+  <polygon points="0,110 90,72 170,100 260,64 350,104 450,70 540,100 600,86 600,130 0,130" fill="#1f5f9f"/>
+  <rect y="108" width="600" height="22" fill="#2b3a4a"/>
+  <rect y="118" width="600" height="2" fill="#f4c542" opacity=".8"/>
+  <!-- original stylised coach -->
+  <g transform="translate(300 40)">
+    <rect x="0" y="6" width="250" height="62" rx="12" fill="url(#bus)"/>
+    <rect x="0" y="44" width="250" height="10" fill="#0a68c4"/>
+    <rect x="0" y="54" width="250" height="4" fill="#38b6ff"/>
+    <g fill="#16476f" opacity=".92">
+      <rect x="14" y="16" width="38" height="22" rx="3"/><rect x="58" y="16" width="38" height="22" rx="3"/>
+      <rect x="102" y="16" width="38" height="22" rx="3"/><rect x="146" y="16" width="38" height="22" rx="3"/>
+      <path d="M192 16h42a8 8 0 0 1 8 8v14h-50z"/>
+    </g>
+    <circle cx="52" cy="68" r="13" fill="#1d2733"/><circle cx="52" cy="68" r="6" fill="#aab8c6"/>
+    <circle cx="196" cy="68" r="13" fill="#1d2733"/><circle cx="196" cy="68" r="6" fill="#aab8c6"/>
+    <rect x="240" y="50" width="8" height="6" rx="2" fill="#ffd45c"/>
+  </g>
+</svg>

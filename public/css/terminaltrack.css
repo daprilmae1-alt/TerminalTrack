@@ -1,0 +1,957 @@
+:root{
+    --navy:#0c2d6e;
+    --blue:#0a84ff;
+    --blue-deep:#0b55a8;
+    --muted:#5a6f8f;
+    --placeholder:#8b9bb3;
+    --border:#d3e2f1;
+    --pale:#e3f2fd;
+    --card:#f8fcff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+    font-family:"Segoe UI",Helvetica,Arial,sans-serif;
+    background:var(--pale);
+    color:var(--navy);
+    -webkit-font-smoothing:antialiased;
+}
+a{text-decoration:none;color:inherit}
+
+/* ---------- split layout ---------- */
+.split{
+    display:flex;
+    min-height:100vh;
+    background:var(--card);
+}
+.split-left{
+    flex:1 1 62%;
+    padding:48px 36px 48px 36px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--card);
+}
+.split-right{
+    flex:1 1 38%;
+    position:relative;
+    background-size:cover;
+    background-position:center;
+    background-color:#3f9cf0;
+    min-height:320px;
+}
+.script{
+    position:absolute;
+    top:9%;
+    left:0;right:0;
+    text-align:center;
+    font-family:"Caveat","Segoe Script","Brush Script MT",cursive;
+    font-weight:600;
+    font-size:clamp(34px,4.4vw,54px);
+    line-height:1.05;
+    color:#fff;
+    transform:rotate(-6deg);
+    text-shadow:0 2px 6px rgba(0,60,140,.25);
+}
+.script::after{
+    content:"";
+    display:block;
+    width:58%;
+    height:4px;
+    margin:14px auto 0;
+    border-radius:4px;
+    background:#fff;
+    transform:rotate(-4deg);
+}
+
+/* ---------- brand ---------- */
+.brand{display:flex;align-items:center;gap:22px;color:var(--navy)}
+.brand-icon{color:var(--blue-deep);flex:none}
+.brand-lg .brand-icon{width:82px;height:102px}
+.brand-md .brand-icon{width:62px;height:78px}
+.brand-sm .brand-icon{width:30px;height:38px}
+.brand-name{font-weight:700;letter-spacing:-.5px;line-height:1.05;color:var(--navy)}
+.brand-lg .brand-name{font-size:52px}
+.brand-md .brand-name{font-size:44px}
+.brand-sm .brand-name{font-size:22px}
+.brand-name .accent{color:var(--blue)}
+.brand-tag{color:var(--blue-deep);margin-top:4px}
+.brand-lg .brand-tag{font-size:20px}
+.brand-md .brand-tag{font-size:16px;color:var(--muted)}
+.brand-sm .brand-tag{display:none}
+.brand-sm{gap:10px}
+
+/* ---------- welcome ---------- */
+.welcome{width:100%;max-width:560px}
+.headline{
+    margin-top:60px;
+    font-size:38px;
+    line-height:1.18;
+    font-weight:800;
+    color:var(--navy);
+}
+.lead{
+    margin-top:20px;
+    max-width:440px;
+    font-size:18px;
+    line-height:1.6;
+    color:var(--muted);
+}
+.features{
+    list-style:none;
+    margin-top:44px;
+    display:flex;
+    gap:34px;
+}
+.features li{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    font-size:13px;
+    line-height:1.4;
+    color:var(--muted);
+}
+.features strong{margin:10px 0 6px;font-size:14px;color:var(--navy)}
+.feature-icon{
+    width:50px;height:50px;border-radius:50%;
+    background:var(--pale);
+    color:var(--blue);
+    display:grid;place-items:center;
+}
+.feature-icon svg{width:24px;height:24px}
+
+/* ---------- buttons ---------- */
+.btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:14px;
+    font:inherit;font-size:20px;
+    border:1px solid transparent;
+    cursor:pointer;
+    transition:filter .15s, transform .05s, background .15s;
+}
+.btn:active{transform:translateY(1px)}
+.btn .arrow{width:20px;height:20px}
+.btn-primary{background:#0a84ff;color:#fff}
+.btn-primary:hover{filter:brightness(.94)}
+.btn-pill{
+    margin-top:36px;
+    padding:0 50px;height:52px;
+    border-radius:16px;
+}
+.btn-block{width:100%;height:42px;border-radius:8px;font-size:15px}
+.btn-outline{background:#fff;border-color:var(--border);color:var(--navy)}
+.btn-outline:hover{background:#f0f7fe}
+.btn-sm{height:34px;padding:0 16px;font-size:14px;border-radius:8px;width:auto}
+.g-logo{width:22px;height:22px}
+
+/* ---------- auth form ---------- */
+.auth{width:100%;max-width:520px}
+.auth-title{margin-top:26px;font-size:27px;font-weight:800;color:var(--navy)}
+.auth-sub{margin-top:6px;font-size:15px;color:var(--muted)}
+form{margin-top:22px}
+.label{display:block;margin:14px 0 6px;font-size:14px;color:var(--navy)}
+
+.roles{display:flex;gap:14px}
+.role{flex:1;cursor:pointer}
+.role input{position:absolute;opacity:0;pointer-events:none}
+.role-box{
+    display:flex;align-items:center;gap:10px;
+    height:44px;padding:0 14px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:#fff;
+    font-size:14px;
+    transition:border-color .15s, background .15s;
+}
+.role-box svg{width:20px;height:20px;color:var(--muted)}
+.role-box em{font-style:normal;flex:1}
+.role-box .dot{
+    width:16px;height:16px;border-radius:50%;
+    border:1px solid var(--border);background:#fff;
+    position:relative;
+}
+.role input:checked + .role-box{
+    border-color:var(--blue);
+    background:#eaf5ff;
+    box-shadow:0 0 0 1px var(--blue) inset;
+}
+.role input:checked + .role-box svg{color:var(--blue)}
+.role input:checked + .role-box .dot{background:var(--blue);border-color:var(--blue)}
+.role input:checked + .role-box .dot::after{
+    content:"";position:absolute;left:4px;top:2px;
+    width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;
+    transform:rotate(45deg);
+}
+.role input:focus-visible + .role-box{outline:2px solid var(--blue);outline-offset:2px}
+
+.field{
+    display:flex;align-items:center;gap:10px;
+    height:42px;padding:0 14px;
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:10px;
+    transition:border-color .15s, box-shadow .15s;
+}
+.field:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(10,132,255,.15)}
+.field.has-error{border-color:#e5484d}
+.field svg{width:18px;height:18px;color:var(--muted);flex:none}
+.field input{
+    flex:1;border:0;outline:0;background:transparent;
+    font:inherit;font-size:14px;color:var(--navy);
+}
+.field input::placeholder{color:var(--placeholder)}
+.eye{border:0;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+.eye svg{width:18px;height:18px}
+
+.row-between{
+    display:flex;justify-content:space-between;align-items:center;
+    margin:10px 0 22px;font-size:13px;
+}
+.check{display:flex;align-items:center;gap:8px;color:var(--muted);cursor:pointer}
+.check input{width:14px;height:14px;accent-color:var(--blue)}
+.link{color:var(--blue-deep);font-size:12.5px}
+.link:hover{text-decoration:underline}
+.link.strong{font-weight:700;font-size:13px}
+
+.or{
+    display:flex;align-items:center;gap:12px;margin:14px 0;
+    font-size:12px;color:#9fb0c6;
+}
+.or::before,.or::after{content:"";flex:1;height:1px;background:transparent}
+.or span{margin:0 auto}
+.foot{margin-top:22px;text-align:center;font-size:13px;color:var(--muted)}
+
+.alert{margin-top:16px;padding:10px 14px;border-radius:8px;font-size:14px}
+.alert-error{background:#fdecec;color:#a52a2e;border:1px solid #f5c2c4}
+.alert-ok{background:#e8f7ee;color:#1b6b3a;border:1px solid #bfe5cc}
+
+/* ---------- dashboards ---------- */
+.dash-body{background:var(--card)}
+.dash-top{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 28px;background:#fff;border-bottom:1px solid var(--border);
+}
+.dash-top form{margin:0;display:flex;align-items:center;gap:14px}
+.who{font-size:14px;color:var(--muted)}
+.dash-main{max-width:960px;margin:0 auto;padding:36px 24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:28px}
+.card{
+    background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px;
+    display:flex;flex-direction:column;gap:6px;
+}
+.card strong{font-size:17px}
+.card span{font-size:14px;color:var(--muted)}
+
+/* ---------- responsive ---------- */
+@media (max-width:820px){
+    .split{flex-direction:column-reverse}
+    .split-right{min-height:260px;flex:none}
+    .split-left{padding:32px 22px}
+    .features{gap:14px}
+    .brand-lg .brand-name{font-size:38px}
+    .brand-md .brand-name{font-size:34px}
+    .headline{margin-top:40px;font-size:30px}
+    .roles{flex-direction:column;gap:10px}
+}
+.tt-filter-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-bottom: 16px;
+}
+/* ===== TerminalTrack tt-* components ===== */
+.tt-banner{position:relative;border-radius:12px;overflow:hidden;background:#0a3f8f;color:#fff;padding:22px 24px;margin-bottom:14px;min-height:100px}
+.tt-banner__img{position:absolute;inset:0;background-size:cover;background-position:right center;opacity:.55}
+.tt-banner h1,.tt-banner p{position:relative}
+.tt-banner h1{font-size:22px;font-weight:700}
+.tt-banner p{font-size:12px;margin-top:4px}
+
+.tt-filter,.tt-filter-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#f8fcff;border:1px solid #d3e5f5;border-radius:8px;padding:12px;margin-bottom:14px}
+.tt-field{display:flex;flex-direction:column;gap:4px}
+.tt-field label{font-size:11px;font-weight:600;color:#0a4c9a}
+.tt-input,.tt-select{height:34px;padding:0 10px;border:1px solid #d3e5f5;border-radius:6px;background:#fff;font-size:13px;min-width:150px}
+.tt-input-icon{position:relative}
+.tt-input-icon i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#0a84ff}
+.tt-input-icon .tt-input{padding-left:30px}
+
+.tt-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:0;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+.tt-btn--primary{background:#0a84ff;color:#fff}
+
+.tt-table-wrap{overflow-x:auto}
+.tt-table{width:100%;border-collapse:collapse;font-size:13px}
+.tt-table th{background:#e1effa;color:#0a84ff;text-align:left;padding:10px 12px;font-size:12px}
+.tt-table td{padding:10px 12px;border-bottom:1px solid #e6f0f9;color:#0b3d7a}
+.tt-table tr:last-child td{border-bottom:0}
+.tt-empty{text-align:center;color:#6f93b8;padding:20px}
+
+.tt-actions{display:flex;gap:6px}
+.tt-icon-btn{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:#e1effa;color:#0a84ff;text-decoration:none}
+.tt-icon-btn--danger{background:#ffe3e8;color:#f43f5e}
+
+.tt-pager{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 0;font-size:12px;color:#6f93b8}
+.tt-pager__nav{display:flex;gap:6px}
+.tt-pager__nav span{min-width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:#e1effa;color:#0a84ff}
+.tt-pager__nav .is-current{background:#0a84ff;color:#fff}
+
+/* ===== Append this at the VERY END of your existing CSS file ===== */
+
+/* ---------- Banner: dark navy on the left, photo fading in on the right ---------- */
+.tt-banner{
+    display:flex;flex-direction:column;justify-content:center;
+    background:#07408b;border-radius:10px;
+    min-height:98px;padding:22px 18px;margin-bottom:12px;
+}
+.tt-banner__img{
+    left:auto;width:42%;opacity:1;
+    background-size:cover;background-position:center;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22%);
+            mask-image:linear-gradient(to right,transparent 0,#000 22%);
+}
+.tt-banner h1{font-size:24px;font-weight:700}
+.tt-banner p{font-size:13px;margin-top:6px}
+
+/* ---------- Filter bar: all fields in ONE row + Search button on the right ---------- */
+.tt-filter-bar{
+    display:flex;flex-wrap:nowrap;align-items:flex-end;gap:16px;
+    padding:10px 14px 12px;margin:0 0 14px;
+    background:#f8fcff;border:1px solid #d3e5f5;border-radius:8px;
+}
+.tt-filter-bar .tt-field{flex:1 1 0;min-width:0}
+.tt-field label{display:block;font-size:11px;font-weight:600;color:#0a4c9a}
+.tt-filter-bar .tt-input,
+.tt-filter-bar .tt-select{width:100%;min-width:0;height:38px;font-size:12px;color:#0b3d7a}
+.tt-filter-bar .tt-input-icon{width:100%}
+.tt-btn--search{flex:none;height:42px;padding:0 24px;font-size:13px;border-radius:8px}
+
+@media (max-width:900px){
+    .tt-filter-bar{flex-wrap:wrap}
+    .tt-filter-bar .tt-field{flex:1 1 45%}
+}
+
+/* ---------- Card (was missing entirely) ---------- */
+.tt-card{
+    background:#f8fcff;border:1px solid #d3e5f5;border-radius:10px;
+    padding:8px 10px 14px;
+}
+.tt-card__head{display:flex;align-items:center;gap:10px;padding:6px 6px 12px}
+.tt-card__head > i{font-size:20px;color:#0a84ff}
+.tt-card__head h3{margin:0 auto 0 0;font-size:20px;font-weight:700;color:#0b55a8}
+.tt-card__actions{display:flex;gap:8px}
+.tt-card__actions .tt-btn{height:40px;padding:0 18px;border-radius:8px;font-size:13px}
+
+/* ---------- Table ---------- */
+.tt-table{font-size:12px}
+.tt-table th{background:#e1effa;color:#0a4c9a;font-size:11px;font-weight:700;padding:12px 12px}
+.tt-table td{padding:14px 12px;color:#0b3d7a;border-bottom:1px solid #e1eef9}
+.tt-table .tt-num{color:#0a84ff}
+
+/* ---------- Status badges ---------- */
+.tt-badge{
+    display:inline-block;padding:3px 10px;border-radius:6px;
+    font-size:10.5px;font-weight:600;line-height:1.3;white-space:nowrap;
+    background:#e1effa;color:#0a84ff;
+}
+.tt-badge--info   {background:#cfe9fb;color:#0a6fd0}   /* On Queue, Departed, Assigned... */
+.tt-badge--warn   {background:#ffeab8;color:#e8a33d}   /* Pending, Loading, On Trip */
+.tt-badge--ok     {background:#c9f1dc;color:#1f9d63}   /* Active, Completed... */
+.tt-badge--bad    {background:#ffe3e8;color:#f43f5e}   /* Inactive, Cancelled */
+.tt-badge--purple {background:#ece3ff;color:#7c3aed}   /* Lost */
+.tt-badge--gray   {background:#e6ebf1;color:#5a6f8f}   /* Maintenance / unknown */
+
+/* ---------- Row action buttons: blue pill with icon + label ---------- */
+.tt-icon-btn{
+    width:auto;height:24px;padding:0 10px;gap:5px;
+    display:inline-flex;align-items:center;
+    background:#0a84ff;color:#fff;border-radius:4px;
+    font-size:11px;font-weight:600;
+}
+.tt-icon-btn i{font-size:10px}
+.tt-icon-btn--danger{background:#f43f5e;color:#fff}
+
+/* ===== Layout: sidebar + topbar + content. Append to public/css/terminaltrack.css ===== */
+
+body{font-family:"Inter","Segoe UI",Helvetica,Arial,sans-serif}
+
+.tt-shell{display:flex;min-height:100vh;background:#f3faff}
+.tt-main{flex:1;min-width:0;display:flex;flex-direction:column;background:#f3faff}
+.tt-content{flex:1;padding:8px 24px 32px}
+.tt-alert{margin:12px 0;padding:10px 14px;border-radius:8px;font-size:13px;background:#e8f7ee;color:#1b6b3a;border:1px solid #bfe5cc}
+
+/* ---------- Sidebar ---------- */
+.tt-sidebar{
+    width:220px;flex:none;
+    position:sticky;top:0;height:100vh;overflow-y:auto;
+    background:linear-gradient(180deg,#07408b 0%,#06336f 100%);
+    color:#fff;padding:18px 0 24px;
+    scrollbar-width:thin;scrollbar-color:#2a6bb8 transparent;
+}
+.tt-brand{padding:0 18px 22px}
+.tt-brand__name{font-size:22px;font-weight:700;letter-spacing:-.4px;line-height:1.1;color:#fff}
+.tt-brand__name span{color:#2ea0ff}
+.tt-brand__tag{margin-top:4px;font-size:8px;color:#cfe3fa}
+
+.tt-nav{list-style:none}
+.tt-nav > li{margin:0}
+.tt-nav a,
+.tt-nav button{
+    display:flex;align-items:center;gap:12px;
+    width:100%;padding:11px 18px;
+    background:none;border:0;border-radius:0;
+    font:inherit;font-size:12px;font-weight:500;color:#fff;
+    text-align:left;cursor:pointer;
+}
+.tt-nav > li > a:hover,
+.tt-nav > li > button:hover{background:rgba(255,255,255,.08)}
+.tt-nav i{font-size:14px;flex:none}
+.tt-nav form{margin:0}
+#logoutForm button{font-size:13px;margin-top:6px}
+
+/* chevron on group buttons */
+.tt-nav button[data-nav-toggle] i:last-child{margin-left:auto;font-size:9px;transition:transform .2s}
+.tt-nav li.is-open > button[data-nav-toggle] i:last-child{transform:rotate(90deg)}
+
+/* submenu */
+.tt-sub{list-style:none;display:none;margin:0}
+.tt-nav li.is-open > .tt-sub{display:block}
+.tt-sub a{padding:8px 18px 8px 44px;font-size:10.5px;font-weight:500;line-height:1.3}
+.tt-sub li:hover a{background:rgba(255,255,255,.08)}
+.tt-sub li.is-active a{background:#0a84ff;color:#fff}
+
+/* top-level active item (no children) */
+.tt-nav > li.is-active > a{background:#0a84ff}
+
+/* ---------- Topbar (adjust class names if your partial differs) ---------- */
+/* ===== Append to the END of public/css/terminaltrack.css =====
+   (use this file INSTEAD of the earlier tt-form-topbar.css) */
+
+/* ---------- Forms (matches your register.blade.php markup) ---------- */
+.tt-form-grid{
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:18px 16px;
+    padding:4px 8px 0;
+}
+.tt-form-grid > .tt-field{grid-column:span 2;min-width:0;gap:6px}
+.tt-form-grid > .tt-field.span-1,
+.tt-form-grid > .tt-field.span-2{grid-column:span 3}   /* Status | Description = two equal halves, like the design */
+
+.tt-form-grid .tt-field label{font-size:11px;font-weight:500;color:#0b3d7a}
+.tt-form-grid .tt-input,
+.tt-form-grid .tt-select{width:100%;min-width:0;height:36px;font-size:11px;color:#0b3d7a;border-radius:6px}
+.tt-form-grid .tt-input::placeholder{color:#9db0c8}
+.tt-form-grid .tt-input-icon{width:100%}
+
+/* grey text while the "Select ..." placeholder option is chosen */
+.tt-select:has(option[value=""]:checked){color:#9db0c8}
+.tt-select option{color:#0b3d7a}
+
+.tt-textarea{
+    width:100%;height:84px;padding:10px;resize:vertical;
+    font:inherit;font-size:11px;color:#0b3d7a;
+    border:1px solid #d3e5f5;border-radius:6px;background:#fff;
+}
+.tt-textarea::placeholder{color:#9db0c8}
+
+.tt-input:focus,.tt-select:focus,.tt-textarea:focus{
+    outline:0;border-color:#0a84ff;box-shadow:0 0 0 3px rgba(10,132,255,.15);
+}
+
+/* validation */
+.tt-input.is-invalid,.tt-select.is-invalid,.tt-textarea.is-invalid{border-color:#e5484d}
+.tt-error{font-size:10px;color:#e5484d}
+
+/* buttons row */
+.tt-form-actions{display:flex;justify-content:space-between;align-items:center;margin:28px 8px 0}
+.tt-btn--ghost{background:#fff;color:#0b3d7a;border:1px solid #d3e5f5}
+.tt-btn--ghost:hover{background:#f0f7fe}
+.tt-form-actions .tt-btn{height:36px;padding:0 18px;font-size:12px;border-radius:6px}
+
+@media (max-width:900px){
+    .tt-form-grid{grid-template-columns:1fr}
+    .tt-form-grid > .tt-field,
+    .tt-form-grid > .tt-field.span-1,
+    .tt-form-grid > .tt-field.span-2{grid-column:auto}
+}
+
+/* ---------- Topbar: bell badge + user block ---------- */
+.tt-topbar .tt-bell{position:relative;font-size:18px}
+.tt-topbar .tt-count{
+    position:absolute;top:-6px;right:-7px;
+    min-width:12px;height:12px;padding:0 3px;border-radius:8px;
+    background:#f43f5e;color:#fff;
+    font-size:8px;font-weight:700;line-height:12px;text-align:center;
+}
+.tt-topbar .tt-user{display:flex;align-items:center;gap:10px}
+.tt-topbar .tt-avatar{width:34px;height:34px;border-radius:50%;background:#0a84ff;color:#fff;display:grid;place-items:center;font-size:18px}
+.tt-topbar .tt-user strong{display:block;font-size:12px;font-weight:700;color:#0b3d7a;line-height:1.25}
+.tt-topbar .tt-user small{display:block;font-size:9px;font-weight:400;color:#5a6f8f;line-height:1.25}
+
+/* ---------- Mobile ---------- */
+@media (max-width:820px){
+    .tt-sidebar{position:fixed;left:0;top:0;z-index:50;transform:translateX(-100%);transition:transform .2s}
+    body.sidebar-open .tt-sidebar{transform:none}
+}
+
+/* ---------- Topbar base (restored) ---------- */
+.tt-topbar{
+    height:56px;flex:none;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;background:#fff;
+}
+.tt-topbar__left,.tt-topbar__right{display:flex;align-items:center;gap:18px}
+.tt-topbar button{background:none;border:0;cursor:pointer;color:#0a84ff;font-size:20px;display:grid;place-items:center;position:relative}
+
+/* stop the global form{margin-top:22px} from pushing pages down */
+.tt-content form{margin-top:0}
+
+/* ===== Append to the END of public/css/terminaltrack.css ===== */
+
+/* ---------- Stat cards (Total Sales, Tickets Sold, Refunds, Net Revenue) ---------- */
+.tt-stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+    margin:0 0 14px;
+}
+.tt-stat{
+    display:flex;align-items:center;gap:10px;
+    background:#f8fcff;
+    border:1px solid #d3e5f5;
+    border-radius:8px;
+    padding:10px 14px;
+    min-width:0;
+}
+.tt-stat__label{font-size:10px;font-weight:500;color:#0b3d7a;line-height:1.3}
+.tt-stat__value{
+    display:flex;align-items:center;gap:6px;
+    margin:3px 0 2px;
+    font-size:16px;font-weight:700;line-height:1.2;
+}
+.tt-stat__value i{flex:none}
+.tt-stat__sub{font-size:8px;color:#12a96b;line-height:1.3}
+.tt-stat__sub i{font-size:8px}
+
+/* value / icon colours (used as fg-<color>) */
+.fg-blue{color:#0a84ff}
+.fg-green{color:#12b886}
+.fg-red{color:#f43f5e}
+.fg-orange{color:#f59e0b}
+.fg-yellow{color:#f59e0b}
+.fg-purple{color:#8b5cf6}
+.fg-teal{color:#06b6d4}
+
+@media (max-width:900px){
+    .tt-stats{grid-template-columns:repeat(2,1fr) !important}
+}
+
+/* ---------- Fix: filter dropdowns ("All Routes" etc.) should stay dark ----------
+   Replace the old line:  .tt-select:has(option[value=""]:checked){color:#9db0c8}
+   with this one, so the grey placeholder colour only applies inside forms.      */
+.tt-form-grid .tt-select:has(option[value=""]:checked){color:#9db0c8}
+
+/* ===== Append to the END of public/css/terminaltrack.css =====
+   (replaces the earlier tt-users.css — tabs are now links, no JS needed) */
+
+/* ---------- Tabs (User Management): Users | Roles & Permissions ---------- */
+.tt-tabs{
+    display:flex;gap:28px;
+    margin:0 0 12px;padding:0 8px;
+    border-bottom:1px solid #d3e5f5;
+}
+.tt-tab{
+    display:inline-block;text-decoration:none;
+    background:none;border:0;border-bottom:2px solid transparent;
+    margin-bottom:-1px;padding:8px 4px;
+    font:inherit;font-size:12px;font-weight:500;color:#5a6f8f;
+    cursor:pointer;
+}
+.tt-tab:hover{color:#0a84ff}
+.tt-tab.is-active{color:#0a84ff;border-bottom-color:#0a84ff}
+
+/* ---------- Card header tools: search + Add button in one row ---------- */
+.tt-card__tools{
+    display:flex;align-items:center;gap:10px;
+    margin:0;                         /* cancels the global form{margin-top:22px} */
+}
+.tt-card__tools .tt-input-icon{width:230px}
+.tt-card__tools .tt-input{width:100%;min-width:0;height:36px;font-size:11px;color:#0b3d7a}
+.tt-card__tools .tt-input::placeholder{color:#9db0c8}
+.tt-card__tools .tt-btn{height:36px;padding:0 16px;font-size:12px;border-radius:6px;white-space:nowrap}
+
+/* ---------- White "View" button in table rows ---------- */
+.tt-icon-btn--light{
+    background:#fff;color:#0b3d7a;
+    border:1px solid #d3e5f5;
+}
+.tt-icon-btn--light i{color:#0a84ff}
+.tt-icon-btn--light:hover{background:#f0f7fe}
+
+/* ===== Append to the END of public/css/terminaltrack.css ===== */
+
+/* ---------- Two-column form variant (Add New Route) ---------- */
+.tt-form-grid--2{grid-template-columns:repeat(2,1fr);gap:20px 22px}
+.tt-form-grid--2 > .tt-field{grid-column:span 1}
+.tt-form-grid--2 > .tt-field.span-full{grid-column:1 / -1}
+
+@media (max-width:900px){
+    .tt-form-grid--2{grid-template-columns:1fr}
+    .tt-form-grid--2 > .tt-field,
+    .tt-form-grid--2 > .tt-field.span-full{grid-column:auto}
+}
+
+/* ===== Append to the END of public/css/terminaltrack.css =====
+   (needs the earlier tt-form-2col.css rules too) */
+
+/* selects with a leading icon (Add Trip) */
+.tt-input-icon .tt-select{padding-left:32px;width:100%}
+.tt-input-icon i{pointer-events:none}
+
+/* label with an icon / small "(Optional)" text */
+.tt-form-grid .tt-field label i{color:#0a84ff;margin-right:4px}
+.tt-form-grid .tt-field label small{font-size:10px;font-weight:400;color:#5a6f8f}
+
+/* footer: divider line + buttons on the right */
+.tt-form-actions--end{
+    justify-content:flex-end;gap:10px;
+    margin:24px 8px 0;padding-top:16px;
+    border-top:1px solid #e1eef9;
+}
+
+/* outlined blue button (Back to Schedule) */
+.tt-btn--outline-blue{background:#fff;color:#0a84ff;border:1px solid #0a84ff}
+.tt-btn--outline-blue:hover{background:#eaf5ff}
+
+/* ===== Append to the END of public/css/terminaltrack.css =====
+   Extra rules for stop-create.blade.php (Add Terminal).
+   Everything else (tt-banner, tt-card, tt-form-grid--2, tt-field, tt-input,
+   tt-select, tt-btn, tt-btn--ghost) already exists in your file. */
+
+/* ---------- Input + "buses" addon (Capacity) ---------- */
+.tt-input-group{display:flex;width:100%}
+.tt-input-group .tt-input{
+    flex:1;min-width:0;
+    border-top-right-radius:0;border-bottom-right-radius:0;border-right:0;
+}
+.tt-input-group__addon{
+    display:grid;place-items:center;
+    padding:0 14px;height:36px;
+    background:#e6eef9;color:#5a6f8f;
+    border:1px solid #d3e5f5;
+    border-radius:0 6px 6px 0;
+    font-size:11px;font-weight:500;
+}
+.tt-input-group .tt-input.is-invalid + .tt-input-group__addon{border-color:#e5484d}
+
+/* ---------- Status select: green when Active, orange when Inactive ---------- */
+.tt-form-grid .tt-select.tt-select--status{font-weight:700}
+.tt-form-grid .tt-select.tt-select--status.is-active{
+    background-color:#c9f1dc;color:#1f9d63;border-color:#c9f1dc;
+}
+.tt-form-grid .tt-select.tt-select--status.is-inactive{
+    background-color:#ffeab8;color:#e8a33d;border-color:#ffeab8;
+}
+
+/* ---------- Footer: divider line, Cancel on the LEFT, Save on the RIGHT ---------- */
+.tt-form-actions--split{
+    justify-content:space-between;
+    margin:24px 8px 0;padding-top:16px;
+    border-top:1px solid #e1eef9;
+}
+.tt-form-actions--split .tt-btn--ghost{font-weight:700}
+
+
+/* =====================================================
+   TERMINALTRACK - NEW BOOKING PAGE
+   Append to the VERY END of terminaltrack.css
+===================================================== */
+
+/* ---------- Main Booking Page ---------- */
+.booking-page {padding: 8px 24px 32px;background: #f3faff;min-height: 100vh;color: #0c2d6e;}
+.booking-page form {margin-top: 0;}
+/* ---------- New Booking Banner ---------- */
+.booking-banner {position: relative;display: flex;justify-content: space-between;align-items: center;min-height: 128px;padding: 22px 24px;margin-bottom: 20px;overflow: hidden;border-radius: 12px;background: #07408b;color: #fff;}
+.booking-banner h2 {
+    position: relative;
+    z-index: 1;
+    font-size: 30px;
+    font-weight: 700;
+    margin: 0 0 7px;
+    color: #fff;
+}
+
+.booking-banner p {
+    position: relative;
+    z-index: 1;
+    font-size: 16px;
+    margin: 0;
+    color: #fff;
+}
+
+.booking-banner > div:last-child {
+    font-size: 65px;
+}
+
+/* ---------- Booking Information Cards ---------- */
+.booking-card {
+    height: 100%;
+    background: #f8fcff;
+    border: 1px solid #d3e5f5;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.booking-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e1eef9;
+    color: #0b55a8;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.booking-card-header i {
+    color: #0a84ff;
+    font-size: 21px;
+}
+
+.booking-card-body {
+    padding: 18px 20px 22px;
+}
+
+/* ---------- Form Labels ---------- */
+.booking-page label {
+    display: block;
+    margin-bottom: 7px;
+    color: #0b3d7a;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.booking-page .required {
+    color: #ef4444;
+}
+
+/* ---------- Input Fields and Select Dropdowns ---------- */
+.booking-page .form-control,
+.booking-page .form-select {
+    width: 100%;
+    height: 48px;
+    padding: 0 13px;
+    border: 1px solid #d3e5f5;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #0b3d7a;
+    font-size: 14px;
+    box-shadow: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.booking-page .form-control::placeholder {
+    color: #8b9bb3;
+}
+
+.booking-page .form-control:focus,
+.booking-page .form-select:focus {
+    border-color: #0a84ff;
+    box-shadow: 0 0 0 3px rgba(10,132,255,.12);
+    outline: none;
+}
+
+/* ---------- Booking Summary ---------- */
+.summary-card {
+    height: 100%;
+    overflow: hidden;
+    background: #f8fcff;
+    border: 1px solid #d3e5f5;
+    border-radius: 12px;
+}
+
+.summary-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 18px;
+    background: #e1effa;
+    color: #0b55a8;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.summary-header i {
+    color: #0a84ff;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 15px;
+    border-bottom: 1px solid #e6f0f9;
+    color: #5a6f8f;
+    font-size: 13px;
+}
+
+.summary-row strong {
+    color: #0b3d7a;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8px;
+    padding: 12px;
+    border: 1px solid #c5e2fa;
+    border-radius: 8px;
+    background: #e3f2fd;
+    color: #0b3d7a;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+#totalFare {
+    color: #0b55a8;
+}
+
+/* ---------- QR Code Checkbox ---------- */
+.booking-page .form-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.booking-page .form-check-input {
+    width: 19px;
+    height: 19px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: #0a84ff;
+}
+
+.booking-page .form-check-input:checked {
+    background-color: #0a84ff;
+    border-color: #0a84ff;
+}
+
+.booking-page .form-check-label {
+    margin: 0;
+    color: #0b3d7a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* ---------- Footer Action Buttons ---------- */
+.booking-page .booking-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #e1eef9;
+}
+
+.booking-page .btn-cancel,
+.booking-page .btn-create {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    min-height: 48px;
+    padding: 0 25px;
+    border: 0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+}
+
+.booking-page .btn-cancel {
+    background: #cbd5e1;
+    color: #26384c;
+}
+
+.booking-page .btn-cancel:hover {
+    background: #b8c5d4;
+    color: #26384c;
+}
+
+.booking-page .btn-create {
+    background: #0a84ff;
+    color: #fff;
+}
+
+.booking-page .btn-create:hover {
+    background: #086ed0;
+    color: #fff;
+}
+
+.booking-page .btn-cancel:active,
+.booking-page .btn-create:active {
+    transform: translateY(1px);
+}
+
+/* ---------- Validation ---------- */
+.booking-page .form-control.is-invalid,
+.booking-page .form-select.is-invalid {
+    border-color: #e5484d;
+}
+
+.booking-page .invalid-feedback {
+    font-size: 11px;
+}
+
+/* ---------- Responsive Design ---------- */
+@media (max-width: 900px) {
+    .booking-page {
+        padding: 12px;
+    }
+
+    .booking-banner {
+        min-height: 110px;
+        padding: 18px;
+    }
+
+    .booking-banner h2 {
+        font-size: 24px;
+    }
+
+    .booking-banner p {
+        font-size: 13px;
+    }
+
+    .booking-banner > div:last-child {
+        font-size: 45px;
+    }
+}
+
+@media (max-width: 576px) {
+    .booking-card-header,
+    .summary-header {
+        font-size: 16px;
+    }
+
+    .booking-card-body {
+        padding: 15px;
+    }
+
+    .booking-page .booking-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .booking-page .btn-cancel,
+    .booking-page .btn-create {
+        width: 100%;
+    }
+}
