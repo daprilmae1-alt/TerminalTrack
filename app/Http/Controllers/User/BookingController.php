@@ -120,7 +120,7 @@ class BookingController extends Controller
             'seat_no'           => $seat,
             'passenger_name'    => $request->user()->name,
             'route'             => $trip->route,
-            'amount'            => $trip->fare,
+            'amount'            => $trip->fare, 
             'payment_method'    => $data['payment_method'],
             'payer_number'      => $isGcash ? $data['payer_number'] : null,
             'payment_reference' => $isGcash ? ($data['payment_reference'] ?? null) : null,

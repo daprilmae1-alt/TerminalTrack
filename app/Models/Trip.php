@@ -14,4 +14,9 @@ class Trip extends Model
     {
         return $this->belongsTo(Vehicle::class);
     }
+
+    public function fareFor()
+    {
+        return $this->fare !== null && $this->fare !== '' ? (float) $this->fare : null;
+    }
 }

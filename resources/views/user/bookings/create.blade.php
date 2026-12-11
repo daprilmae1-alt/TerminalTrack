@@ -14,9 +14,13 @@
                     <select id="trip_id" name="trip_id" class="tt-select" required>
                         <option value="">Select a trip…</option>
                         @foreach ($trips as $t)
-                            <option value="{{ $t->id }}" data-fare="{{ number_format($t->fare, 2) }}" @selected(old('trip_id', $selected) == $t->id)>
+                           @php $fare = $t->fare; @endphp
+                            <option value="{{ $t->id }}"
+                                    data-fare="{{ $fare !== null ? number_format($fare, 2) : '' }}"
+                                    @selected(old('trip_id', $selected) == $t->id)>
                                 {{ $t->route }} — {{ $t->trip_date->format('M j') }} {{ \Carbon\Carbon::parse($t->departure_time)->format('h:i A') }}
-                                ({{ $t->vehicle?->plate_no }}) — ₱{{ number_format($t->fare, 2) }}
+                                ({{ $t->vehicle?->plate_no }}) —
+                                {{ $fare !== null ? '₱' . number_format($fare, 2) : 'Fare not set' }}
                             </option>
                         @endforeach
                     </select>
