@@ -111,41 +111,6 @@
         </div>
     </form>
 
-    <style>
-        .te-grid { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr; gap: 1.1rem 1.5rem; }
-        .te-span2 { grid-column: span 2; }
-        .te-gap { height: 1.25rem; }
-        .te-range { display: flex; align-items: center; gap: .5rem; }
-        .te-range .tt-input { flex: 1; }
-        .te-options { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; padding-top: .55rem; }
-        .te-check { display: inline-flex; align-items: center; gap: .45rem; font-weight: 500; cursor: pointer; }
-        .te-check input { width: 18px; height: 18px; accent-color: #0a5bd3; }
-
-        .te-info { display: flex; align-items: center; gap: .6rem; margin-bottom: .9rem; color: #0a3d8f; font-weight: 600; }
-        .te-info i { color: #0a5bd3; font-size: 1.15rem; }
-        .te-table-wrap { overflow-x: auto; border: 1px solid #d3e0f2; border-radius: 8px; }
-        .te-table { width: 100%; border-collapse: collapse; text-align: center; }
-        .te-table th { background: #e8f0fb; color: #0a3d8f; padding: .65rem; font-weight: 700; }
-        .te-table td { padding: .65rem; border-top: 1px solid #e3ebf7; }
-        .te-empty { color: #8a97a8; padding: 1.2rem !important; }
-
-        .te-badge { display: inline-block; padding: .2rem .9rem; border-radius: 6px; font-size: .85rem; font-weight: 600; }
-        .te-badge--completed { background: #d7f5e3; color: #1a7f4b; }
-        .te-badge--pending   { background: #fdebc8; color: #a05a00; }
-        .te-badge--ongoing   { background: #d9e8ff; color: #0a5bd3; }
-        .te-badge--cancelled { background: #fddede; color: #b42318; }
-
-        .te-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
-        .te-cancel { background: #fff; color: #0a5bd3; border: 1.5px solid #0a5bd3; text-decoration: none; }
-        .te-cancel:hover { background: #eef4fd; color: #0a5bd3; }
-        .te-alert { margin-bottom: 1rem; padding: .8rem 1rem; background: #fdecec; border: 1px solid #f5c2c2; border-radius: 8px; color: #8a1f1f; }
-        .te-alert ul { margin: .4rem 0 0 1.1rem; padding: 0; }
-        @media (max-width: 900px) {
-            .te-grid { grid-template-columns: 1fr; }
-            .te-span2 { grid-column: auto; }
-        }
-    </style>
-
     <script>
         (function () {
             const trips = @json($trips);

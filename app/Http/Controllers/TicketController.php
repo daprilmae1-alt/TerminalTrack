@@ -2,150 +2,249 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ticket;
+use App\Support\Fmt;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Schema;
 
 class TicketController extends Controller
 {
-    // =====================================================
-    // BOOKINGS
-    // =====================================================
+    private const VOID = ['cancelled', 'canceled', 'refunded'];
 
-    public function bookings()
+    private function parseDate($value): ?Carbon
     {
-        $bookings = [
-            ['id' => 'BK-001', 'passenger' => 'Juan Dela Cruz', 'route' => 'Manila - Baguio', 'departure' => '08:00 AM', 'seat' => '12', 'status' => 'Confirmed'],
-            ['id' => 'BK-002', 'passenger' => 'Maria Santos', 'route' => 'Manila - Cebu', 'departure' => '09:30 AM', 'seat' => '08', 'status' => 'Pending'],
-            ['id' => 'BK-003', 'passenger' => 'Jose Reyes', 'route' => 'Cavite - Baguio', 'departure' => '10:00 AM', 'seat' => '15', 'status' => 'Confirmed'],
-            ['id' => 'BK-004', 'passenger' => 'Ana Lopez', 'route' => 'Manila - Baguio', 'departure' => '11:00 AM', 'seat' => '05', 'status' => 'Cancelled'],
-            ['id' => 'BK-005', 'passenger' => 'Pedro Garcia', 'route' => 'Cavite - Baguio', 'departure' => '12:00 PM', 'seat' => '20', 'status' => 'Confirmed'],
-            ['id' => 'BK-006', 'passenger' => 'Liza Mendoza', 'route' => 'Manila - Dagupan', 'departure' => '01:00 PM', 'seat' => '03', 'status' => 'Confirmed'],
+        $value = trim((string) $value);
+        if ($value === '') return null;
+        try { return Carbon::parse($value); } catch (\Throwable $e) { return null; }
+    }
+
+    private function clock($time): string
+    {
+        return $time ? Carbon::parse($time)->format('h:i A') : '—';
+    }
+
+    private function destinationOf(?string $route): string
+    {
+        $parts = preg_split('/\s+[–-]\s+/u', (string) $route);
+        return trim((string) end($parts)) ?: '-';
+    }
+
+    private function methodLabel(Ticket $t): string
+    {
+        return $t->pay_method === 'gcash' ? 'GCash' : 'Cash';
+    }
+
+    private function saveExisting(Ticket $ticket, array $values): void
+    {
+        $values = array_intersect_key($values, array_flip(Schema::getColumnListing('tickets')));
+        $ticket->forceFill($values)->save();
+    }
+
+    private function ticketRow(Ticket $t): array
+    {
+        $trip = $t->trip;
+
+        return [
+            'pk'             => $t->id,
+            'id'             => $t->ticket_no,
+            'passenger'      => $t->passenger_name,
+            'route'          => $t->route,
+            'departure'      => $trip ? $this->clock($trip->departure_time) : '—',
+            'seat'           => $t->seat_no ?: '-',
+            'status'         => Fmt::label($t->status),
+            'contact_number' => optional($t->user)->phone ?: '-',
+            'email'          => optional($t->user)->email,
+            'passenger_type' => '-',
+            'destination'    => $this->destinationOf($t->route),
+            'departure_date' => $trip && $trip->trip_date
+                                  ? $trip->trip_date->format('Y-m-d')
+                                  : optional($t->issued_at)->format('Y-m-d'),
+            'payment_method' => $this->methodLabel($t),
+            'discount'       => 0,
         ];
+    }
 
-        // Include bookings submitted through the New Booking form
-        $newBookings = session('new_bookings', []);
+    // ---------- Bookings ----------
+    private function sessionBookings(): array
+    {
+        $rows = [];
+        foreach (session('new_bookings', []) as $i => $b) {
+            $rows[] = ['pk' => 's' . $i] + $b;
+        }
+        return $rows;
+    }
 
-        $bookings = array_merge($bookings, $newBookings);
+    private function bookingsData(Request $request): array
+    {
+        $q     = trim((string) $request->query('q', ''));
+        $route = trim((string) $request->query('route', ''));
+        $day   = $this->parseDate($request->query('date'));
 
+        $db = Ticket::with(['trip', 'user'])
+            ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w
+                ->where('passenger_name', 'like', "%{$q}%")
+                ->orWhere('ticket_no', 'like', "%{$q}%")))
+            ->when($route !== '', fn ($x) => $x->where('route', $route))
+            ->when($day, fn ($x) => $x->where(fn ($w) => $w
+                ->whereHas('trip', fn ($t) => $t->whereDate('trip_date', $day))
+                ->orWhere(fn ($o) => $o->whereNull('trip_id')->whereDate('issued_at', $day))))
+            ->when(! $day, fn ($x) => $x->whereDate('issued_at', today()))
+            ->latest('issued_at')->limit(500)->get()
+            ->map(fn ($t) => $this->ticketRow($t))->all();
+
+        $local = array_filter($this->sessionBookings(), fn ($b) =>
+            ($q === '' || stripos($b['passenger'] . ' ' . $b['id'], $q) !== false)
+            && ($route === '' || $b['route'] === $route)
+            && ($b['departure_date'] ?? null) === ($day ?? today())->format('Y-m-d'));
+
+        return array_merge($db, array_values($local));
+    }
+
+    public function bookings(Request $request)
+    {
         return view('pages.tickets.bookings', [
-            'bookings' => $bookings,
-            'routes' => collect($bookings)->pluck('route')->unique(),
+            'bookings' => $this->bookingsData($request),
+            'routes'   => Ticket::query()->distinct()->pluck('route')
+                              ->merge(collect(session('new_bookings', []))->pluck('route'))
+                              ->filter()->unique()->values(),
         ]);
     }
 
-    // Display New Booking Form
+    private function routeFares(): array
+    {
+        return \App\Models\Trip::latest('trip_date')->get()->unique('route')
+            ->mapWithKeys(fn ($x) => [$x->route => (float) $x->fare])->all();
+    }
+
+    public function showBooking($id)
+    {
+        if (preg_match('/^s(\d+)$/', (string) $id, $m)) {
+            $booking = session('new_bookings', [])[(int) $m[1]] ?? null;
+            abort_unless($booking, 404);
+
+            $fare = $this->routeFares()[$booking['route']] ?? null;
+            if ($fare !== null) {
+                $fare -= $fare * ($booking['discount'] ?? 0) / 100;
+            }
+
+            return view('pages.tickets.view-booking', ['booking' => $booking, 'fare' => $fare]);
+        }
+
+        $ticket = Ticket::with(['trip', 'user'])->findOrFail($id);
+
+        return view('pages.tickets.view-booking', [
+            'booking' => $this->ticketRow($ticket),
+            'fare'    => (float) $ticket->amount,
+        ]);
+    }
+
     public function createBooking()
     {
-        $routes = [
-            'Manila - Baguio'  => 450,
-            'Manila - Cebu'    => 350,
-            'Cavite - Baguio'  => 500,
-            'Manila - Dagupan' => 450,
-        ];
+        $routes = $this->routeFares();
 
-        $destinations = [
-            'Baguio',
-            'Cebu',
-            'Cavite',
-            'Dagupan',
-        ];
-
-        return view('pages.tickets.new-booking', compact(
-            'routes',
-            'destinations'
-        ));
+        return view('pages.tickets.new-booking', [
+            'routes'       => $routes,
+            'destinations' => collect(array_keys($routes))->map(fn ($r) => $this->destinationOf($r))->unique()->values()->all(),
+        ]);
     }
 
-    // Save New Booking
     public function storeBooking(Request $request)
     {
-        $validated = $request->validate([
+        $v = $request->validate([
             'passenger_name' => 'required|string|max:255',
             'contact_number' => 'required|string|max:30',
-            'email' => 'nullable|email|max:255',
+            'email'          => 'nullable|email|max:255',
             'passenger_type' => 'required|string|max:50',
-            'route' => 'required|string|max:255',
-            'destination' => 'required|string|max:255',
+            'route'          => 'required|string|max:255',
+            'destination'    => 'required|string|max:255',
             'departure_date' => 'required|date|after_or_equal:today',
             'departure_time' => 'required',
-            'seat_number' => 'nullable|string|max:20',
+            'seat_number'    => 'nullable|string|max:8',
             'payment_method' => 'required|string|max:50',
-            'discount' => 'nullable|numeric|min:0|max:100',
+            'discount'       => 'nullable|numeric|min:0|max:100',
         ]);
 
-        $newBookings = session('new_bookings', []);
+        $trip = \App\Models\Trip::where('route', $v['route'])
+            ->whereDate('trip_date', $v['departure_date'])
+            ->whereTime('departure_time', Carbon::parse($v['departure_time'])->format('H:i:s'))
+            ->first();
 
-        $bookingNumber = count($newBookings) + 7;
+        if (! $trip) {
+            return back()->withInput()->withErrors(['departure_time' => 'No company trip on that route, date and time.']);
+        }
 
-        $newBooking = [
-            'id' => 'BK-' . str_pad($bookingNumber, 3, '0', STR_PAD_LEFT),
-            'passenger' => $validated['passenger_name'],
-            'contact_number' => $validated['contact_number'],
-            'email' => $validated['email'] ?? null,
-            'passenger_type' => $validated['passenger_type'],
-            'route' => $validated['route'],
-            'destination' => $validated['destination'],
-            'departure_date' => $validated['departure_date'],
-            'departure' => date('h:i A', strtotime($validated['departure_time'])),
-            'seat' => $validated['seat_number'] ?? '-',
-            'payment_method' => $validated['payment_method'],
-            'discount' => $validated['discount'] ?? 0,
-            'status' => 'Pending',
-        ];
+        (new Ticket)->forceFill([
+            'ticket_no'      => 'TBK-' . strtoupper(\Illuminate\Support\Str::random(6)),
+            'user_id'        => empty($v['email']) ? null : \App\Models\User::where('email', $v['email'])->value('id'),
+            'trip_id'        => $trip->id,
+            'passenger_name' => $v['passenger_name'],
+            'route'          => $v['route'],
+            'seat_no'        => $v['seat_number'] ?? null,
+            'amount'         => (float) $trip->fare * (1 - ($v['discount'] ?? 0) / 100),
+            'payment_method' => str_contains(strtolower($v['payment_method']), 'gcash') ? 'GCash' : 'Cash',
+            'status'         => 'confirmed',
+            'issued_at'      => now(),
+        ])->save();
 
-        $newBookings[] = $newBooking;
-
-        session(['new_bookings' => $newBookings]);
-
-        return redirect()
-            ->route('tickets.bookings')
-            ->with('success', 'New booking created successfully!');
+        return redirect()->route('tickets.bookings')->with('success', 'New booking created successfully!');
     }
 
-    // =====================================================
-    // REFUNDS
-    // =====================================================
+    // ---------- Refunds (cancelled today) ----------
+    private function refundsData(): array
+    {
+        return Ticket::whereIn('status', self::VOID)
+            ->latest('updated_at')->get()
+            ->map(fn ($t) => [
+                'ticket'    => $t->ticket_no,
+                'passenger' => $t->passenger_name,
+                'route'     => $t->route,
+                'date'      => ($t->cancelled_at ?? $t->updated_at)->format('Y-m-d'),
+                'amount'    => (float) $t->amount,
+                // Pending until the bus company confirms the refund
+                'status'    => strtolower($t->status) === 'refunded' ? 'Refunded' : 'Pending',
+            ])->all();
+    }
 
     public function refunds()
     {
-        $refunds = [
-            ['ticket' => 'TK-001', 'passenger' => 'Juan Dela Cruz', 'route' => 'Manila - Baguio', 'date' => '2025-06-01', 'amount' => 450, 'status' => 'Pending'],
-            ['ticket' => 'TK-002', 'passenger' => 'Maria Santos', 'route' => 'Manila - Cebu', 'date' => '2025-06-01', 'amount' => 350, 'status' => 'Refunded'],
-            ['ticket' => 'TK-003', 'passenger' => 'Jose Reyes', 'route' => 'Cavite - Baguio', 'date' => '2025-06-02', 'amount' => 500, 'status' => 'Pending'],
-            ['ticket' => 'TK-004', 'passenger' => 'Ana Lopez', 'route' => 'Manila - Baguio', 'date' => '2025-06-02', 'amount' => 450, 'status' => 'Refunded'],
-            ['ticket' => 'TK-005', 'passenger' => 'Pedro Garcia', 'route' => 'Cavite - Baguio', 'date' => '2025-06-03', 'amount' => 600, 'status' => 'Refunded'],
-            ['ticket' => 'TK-006', 'passenger' => 'Liza Mendoza', 'route' => 'Manila - Dagupan', 'date' => '2025-06-03', 'amount' => 450, 'status' => 'Pending'],
-        ];
-
-        // Include refunds submitted through the Process Refund form
-        $refunds = array_merge($refunds, session('new_refunds', []));
-
         return view('pages.tickets.refunds', [
-            'refunds' => $refunds,
-            'statuses' => ['Pending', 'Refunded']
+            'refunds'  => $this->refundsData(),
+            'statuses' => ['Pending', 'Refunded'],
         ]);
     }
 
-    // Display Process Refund Form
+    public function showRefund($id)
+    {
+        $refund = $this->refundsData()[(int) $id - 1] ?? null;
+        abort_unless($refund, 404);
+
+        return view('pages.tickets.view-refund', [
+            'refund'  => $refund,
+            'fare'    => $refund['amount'],
+            'percent' => $refund['amount'] > 0 ? 100 : 0,
+            'refId'   => (int) $id,
+        ]);
+    }
+
     public function createRefund()
     {
-        $tickets = [
-            ['ticket' => 'TK-001', 'passenger' => 'Juan Dela Cruz', 'route' => 'Manila - Baguio',  'fare' => 450],
-            ['ticket' => 'TK-002', 'passenger' => 'Maria Santos',   'route' => 'Manila - Cebu',    'fare' => 350],
-            ['ticket' => 'TK-003', 'passenger' => 'Jose Reyes',     'route' => 'Cavite - Baguio',  'fare' => 500],
-            ['ticket' => 'TK-004', 'passenger' => 'Ana Lopez',      'route' => 'Manila - Baguio',  'fare' => 450],
-            ['ticket' => 'TK-005', 'passenger' => 'Pedro Garcia',   'route' => 'Cavite - Baguio',  'fare' => 600],
-            ['ticket' => 'TK-006', 'passenger' => 'Liza Mendoza',   'route' => 'Manila - Dagupan', 'fare' => 450],
-        ];
+        $tickets = Ticket::where('status', '!=', 'refunded')
+            ->latest('issued_at')->limit(200)->get()
+            ->map(fn ($t) => [
+                'ticket'    => $t->ticket_no,
+                'passenger' => $t->passenger_name,
+                'route'     => $t->route,
+                'fare'      => (float) $t->amount,
+            ])->all();
 
         return view('pages.tickets.process-refund', compact('tickets'));
     }
 
-    // Save Refund
     public function storeRefund(Request $request)
     {
-        $validated = $request->validate([
-            'ticket'         => 'required|string|max:20',
+        $v = $request->validate([
+            'ticket'         => 'required|string|exists:tickets,ticket_no',
             'passenger'      => 'required|string|max:255',
             'route'          => 'required|string|max:255',
             'date'           => 'required|date',
@@ -155,153 +254,136 @@ class TicketController extends Controller
             'reason'         => 'required|string|max:500',
         ]);
 
-        $newRefunds = session('new_refunds', []);
+        $ticket = Ticket::where('ticket_no', $v['ticket'])->firstOrFail();
+        $this->saveExisting($ticket, ['status' => $v['status'] === 'Refunded' ? 'refunded' : 'cancelled']);
 
-        $newRefunds[] = [
-            'ticket'    => $validated['ticket'],
-            'passenger' => $validated['passenger'],
-            'route'     => $validated['route'],
-            'date'      => $validated['date'],
-            'amount'    => $validated['amount'],
-            'status'    => $validated['status'],
-            'reason'    => $validated['reason'],
-        ];
-
-        session(['new_refunds' => $newRefunds]);
-
-        return redirect()
-            ->route('tickets.refunds')
-            ->with('success', 'Refund processed successfully!');
+        return redirect()->route('tickets.refunds')->with('success', 'Refund processed successfully!');
     }
 
-    // =====================================================
-    // PAYMENTS
-    // =====================================================
-
-        // =====================================================
-    // PAYMENTS
-    // =====================================================
-
-    public function payments()
+    // ---------- Manifest ----------
+    private function manifestData(Request $request): array
     {
-        $payments = [
-            ['id' => 'PY-001', 'ticket' => 'TK-001', 'passenger' => 'Juan Dela Cruz', 'method' => 'Cash', 'amount' => 450, 'status' => 'Completed', 'date' => '2025-06-01'],
-            ['id' => 'PY-002', 'ticket' => 'TK-002', 'passenger' => 'Maria Santos', 'method' => 'GCash', 'amount' => 350, 'status' => 'Pending', 'date' => '2025-06-01'],
-            ['id' => 'PY-003', 'ticket' => 'TK-003', 'passenger' => 'Jose Reyes', 'method' => 'Pay Maya', 'amount' => 500, 'status' => 'Completed', 'date' => '2025-06-01'],
-            ['id' => 'PY-004', 'ticket' => 'TK-004', 'passenger' => 'Ana Lopez', 'method' => 'Cash', 'amount' => 450, 'status' => 'Completed', 'date' => '2025-06-01'],
-            ['id' => 'PY-005', 'ticket' => 'TK-005', 'passenger' => 'Pedro Garcia', 'method' => 'GCash', 'amount' => 600, 'status' => 'Pending', 'date' => '2025-06-01'],
-            ['id' => 'PY-006', 'ticket' => 'TK-006', 'passenger' => 'Liza Mendoza', 'method' => 'Cash', 'amount' => 450, 'status' => 'Completed', 'date' => '2025-06-01'],
-        ];
+        $q     = trim((string) $request->query('q', ''));
+        $route = trim((string) $request->query('route', ''));
+        $day   = $this->parseDate($request->query('date'));
 
-        // Include payments submitted through the New Payment form
-        $payments = array_merge($payments, session('new_payments', []));
+        return Ticket::with('trip')
+            ->whereNotIn('status', self::VOID)
+            ->whereHas('trip', fn ($t) => $day
+                ? $t->whereDate('trip_date', $day)
+                : $t->whereDate('trip_date', '>=', today()))
+            ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w
+                ->where('passenger_name', 'like', "%{$q}%")
+                ->orWhere('ticket_no', 'like', "%{$q}%")))
+            ->when($route !== '', fn ($x) => $x->where('route', $route))
+            ->orderBy('trip_id')->orderBy('seat_no')->get()
+            ->map(fn ($t) => [
+                'ticket'    => $t->ticket_no,
+                'passenger' => $t->passenger_name,
+                'route'     => $t->route,
+                'departure' => $this->clock(optional($t->trip)->departure_time),
+                'seat'      => $t->seat_no ?: '-',
+                'status'    => ($t->status === 'boarded' || $t->boarded_at) ? 'Boarded' : 'Pending',
+                '_trip'     => $t->trip,
+            ])->all();
+    }
+
+    public function manifest(Request $request)
+    {
+        return view('pages.tickets.manifest', [
+            'manifest' => $this->manifestData($request),
+            'routes'   => Ticket::query()->whereNotIn('status', self::VOID)->distinct()->pluck('route')->filter()->values(),
+        ]);
+    }
+
+    public function printManifest(Request $request)
+    {
+        $manifest = $this->manifestData($request);
+        $first    = $manifest[0]['_trip'] ?? null;
+
+        return view('pages.tickets.print-manifest', [
+            'manifest'  => $manifest,
+            'trip'      => [
+                'ticket' => $manifest[0]['ticket'] ?? '-',
+                'route'  => $manifest[0]['route'] ?? '-',
+                'date'   => $first && $first->trip_date ? $first->trip_date->format('M d, Y') : now()->format('M d, Y'),
+                'time'   => $manifest[0]['departure'] ?? '-',
+                'bus'    => optional(optional($first)->vehicle)->plate_no ?: '-',
+            ],
+            'generated' => now(),
+        ]);
+    }
+
+    // ---------- Payments (today, Cash and GCash) ----------
+    public function payments(Request $request)
+    {
+        $q      = trim((string) $request->query('q', ''));
+        $method = trim((string) $request->query('method', ''));
+        $status = trim((string) $request->query('status', ''));
+
+        $rows = Ticket::whereNotIn('status', self::VOID)
+            ->whereDate('issued_at', today())
+            ->latest('issued_at')->limit(500)->get()
+            ->map(fn ($t) => [
+                'id'        => 'PY-' . str_pad($t->id, 4, '0', STR_PAD_LEFT),
+                'ticket'    => $t->ticket_no,
+                'passenger' => $t->passenger_name,
+                'method'    => $this->methodLabel($t),
+                'amount'    => (float) $t->amount,
+                'status'    => $t->is_paid ? 'Completed' : 'Pending',
+                'date'      => optional($t->issued_at)->format('Y-m-d'),
+            ])->all();
+
+        $payments = array_values(array_filter($rows, fn ($p) =>
+            ($q === '' || stripos($p['passenger'] . ' ' . $p['ticket'], $q) !== false)
+            && ($method === '' || $p['method'] === $method)
+            && ($status === '' || $p['status'] === $status)));
 
         return view('pages.tickets.payments', [
             'payments' => $payments,
-            'methods' => ['Cash', 'GCash', 'Pay Maya'],
+            'methods'  => ['Cash', 'GCash'],
             'statuses' => ['Completed', 'Pending'],
         ]);
     }
 
-    // Display New Payment Form
     public function createPayment()
     {
-        $tickets = [
-            ['ticket' => 'TK-001', 'passenger' => 'Juan Dela Cruz', 'fare' => 450],
-            ['ticket' => 'TK-002', 'passenger' => 'Maria Santos',   'fare' => 350],
-            ['ticket' => 'TK-003', 'passenger' => 'Jose Reyes',     'fare' => 500],
-            ['ticket' => 'TK-004', 'passenger' => 'Ana Lopez',      'fare' => 450],
-            ['ticket' => 'TK-005', 'passenger' => 'Pedro Garcia',   'fare' => 600],
-            ['ticket' => 'TK-006', 'passenger' => 'Liza Mendoza',   'fare' => 450],
-        ];
-
-        // 6 sample payments exist, so the next ID continues from there
-        $nextId = 'PY-' . str_pad(count(session('new_payments', [])) + 7, 3, '0', STR_PAD_LEFT);
+        $unpaid = Ticket::whereNotIn('status', self::VOID)
+            ->latest('issued_at')->limit(500)->get()
+            ->reject(fn ($t) => $t->is_paid);
 
         return view('pages.tickets.new-payment', [
-            'tickets' => $tickets,
-            'methods' => ['Cash', 'GCash', 'Pay Maya'],
-            'nextId'  => $nextId,
+            'tickets' => $unpaid->map(fn ($t) => [
+                'ticket'    => $t->ticket_no,
+                'passenger' => $t->passenger_name,
+                'fare'      => (float) $t->amount,
+            ])->values()->all(),
+            'methods' => ['Cash', 'GCash'],
+            'nextId'  => 'Auto',
         ]);
     }
 
-    // Save New Payment
     public function storePayment(Request $request)
     {
-        $validated = $request->validate([
-            'ticket'    => 'required|string|max:20',
+        $v = $request->validate([
+            'ticket'    => 'required|string|exists:tickets,ticket_no',
             'passenger' => 'required|string|max:255',
             'date'      => 'required|date',
-            'method'    => 'required|in:Cash,GCash,Pay Maya',
+            'method'    => 'required|in:Cash,GCash',
             'amount'    => 'required|numeric|min:0',
             'reference' => 'nullable|string|max:100',
             'status'    => 'required|in:Pending,Completed',
             'notes'     => 'nullable|string|max:500',
         ]);
 
-        $newPayments = session('new_payments', []);
+        $paid = $v['status'] === 'Completed';
 
-        $newPayments[] = [
-            'id'        => 'PY-' . str_pad(count($newPayments) + 7, 3, '0', STR_PAD_LEFT),
-            'ticket'    => $validated['ticket'],
-            'passenger' => $validated['passenger'],
-            'method'    => $validated['method'],
-            'amount'    => $validated['amount'],
-            'status'    => $validated['status'],
-            'date'      => $validated['date'],
-            'reference' => $validated['reference'] ?? null,
-            'notes'     => $validated['notes'] ?? null,
-        ];
-
-        session(['new_payments' => $newPayments]);
-
-        return redirect()
-            ->route('tickets.payments')
-            ->with('success', 'Payment saved successfully!');
-    }
-    // =====================================================
-    // BOARDING MANIFEST
-    // =====================================================
-
-    private function manifestData(): array
-    {
-        return [
-            ['ticket' => 'TK-001', 'passenger' => 'Juan Dela Cruz', 'route' => 'Manila - Baguio', 'departure' => '08:00 AM', 'seat' => '12', 'status' => 'Boarded'],
-            ['ticket' => 'TK-002', 'passenger' => 'Maria Santos', 'route' => 'Manila - Cebu', 'departure' => '09:30 AM', 'seat' => '08', 'status' => 'Pending'],
-            ['ticket' => 'TK-003', 'passenger' => 'Jose Reyes', 'route' => 'Cavite - Baguio', 'departure' => '10:00 AM', 'seat' => '15', 'status' => 'Boarded'],
-            ['ticket' => 'TK-004', 'passenger' => 'Ana Lopez', 'route' => 'Manila - Baguio', 'departure' => '11:00 AM', 'seat' => '05', 'status' => 'Pending'],
-            ['ticket' => 'TK-005', 'passenger' => 'Pedro Garcia', 'route' => 'Cavite - Baguio', 'departure' => '12:00 PM', 'seat' => '20', 'status' => 'Boarded'],
-            ['ticket' => 'TK-006', 'passenger' => 'Liza Mendoza', 'route' => 'Manila - Dagupan', 'departure' => '01:00 PM', 'seat' => '03', 'status' => 'Boarded'],
-        ];
-    }
-
-    public function manifest()
-    {
-        $manifest = $this->manifestData();
-
-        return view('pages.tickets.manifest', [
-            'manifest' => $manifest,
-            'routes' => collect($manifest)->pluck('route')->unique(),
+        $this->saveExisting(Ticket::where('ticket_no', $v['ticket'])->firstOrFail(), [
+            'payment_method' => strtolower($v['method']),
+            'payment_status' => $paid ? 'paid' : 'pending',
+            'paid_at'        => $paid ? Carbon::parse($v['date']) : null,
         ]);
-    }
 
-    // Print Manifest
-    public function printManifest()
-    {
-        $manifest = $this->manifestData();
-
-        $trip = [
-            'ticket' => $manifest[0]['ticket'],
-            'route'  => $manifest[0]['route'],
-            'date'   => now()->format('M d, Y'),
-            'time'   => $manifest[0]['departure'],
-            'bus'    => '12',
-        ];
-
-        return view('pages.tickets.print-manifest', [
-            'manifest'  => $manifest,
-            'trip'      => $trip,
-            'generated' => now(),
-        ]);
+        return redirect()->route('tickets.payments')->with('success', 'Payment saved successfully!');
     }
 }

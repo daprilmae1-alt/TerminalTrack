@@ -1,0 +1,541 @@
+/* ===== Palette ===== */
+:root{
+  --co-navy:#0a4aa8;
+  --co-navy-2:#06357f;
+  --co-blue:#0a6cf0;
+  --co-title:#0a3a8a;
+  --co-bg:#f3f8ff;
+  --co-border:#dce8f6;
+}
+
+/* ===== Sidebar (same sizes as the admin sidebar in terminaltrack.css) ===== */
+.tt-shell .tt-sidebar{
+  width:220px; flex:none;
+  position:sticky; top:0; height:100vh; align-self:flex-start;
+  overflow-x:hidden; overflow-y:auto;
+  display:block; color:#fff; padding:18px 0 24px;
+  background:linear-gradient(180deg,#07408b 0%,#06336f 100%);
+  scrollbar-width:thin; scrollbar-color:#2a6bb8 transparent;
+}
+.co-brand{display:flex; align-items:center; gap:8px; padding:0 18px 22px; position:relative; z-index:1}
+.co-brand__logo{font-size:26px; line-height:1; color:#fff; flex:none}
+.co-brand__name{font-size:22px; font-weight:700; letter-spacing:-.4px; line-height:1.1; color:#fff}
+.co-brand__name span{color:#2ea0ff}
+.co-brand__tag{margin-top:4px; font-size:8px; color:#cfe3fa}
+
+.co-nav{list-style:none; margin:0; padding:0; position:relative; z-index:1}
+.co-nav li{margin:0}
+.co-nav a, .co-nav button{
+  display:flex; align-items:center; gap:12px; width:100%;
+  padding:11px 18px; background:none; border:0; border-radius:0;
+  font:inherit; font-size:12px; font-weight:500; color:#fff;
+  text-decoration:none; text-align:left; cursor:pointer;
+}
+.co-nav i{font-size:14px; width:auto; flex:none}
+.co-nav > li > a:hover, .co-nav > li > button:hover{background:rgba(255,255,255,.08)}
+.co-nav > li.is-active > a{background:#0a84ff}
+.co-nav form{margin:0}
+.co-nav #logoutForm button{font-size:13px; margin-top:6px}
+
+.co-nav__toggle span{flex:1}
+.co-nav__chev{margin-left:auto; font-size:9px !important; transition:transform .2s}
+.is-open > .co-nav__toggle .co-nav__chev{transform:rotate(180deg)}
+
+.co-sub{list-style:none; margin:0; padding:0; display:none}
+.is-open > .co-sub{display:block}
+.co-sub a{padding:8px 18px 8px 32px; font-size:10.5px; font-weight:500; line-height:1.3; border-radius:0; color:#fff}
+.co-sub a i{font-size:12px}
+.co-sub li:hover > a{background:rgba(255,255,255,.08)}
+.co-sub li.is-active > a{background:#0a84ff; font-weight:500}
+
+/* illustration sits behind the menu, hidden on short windows */
+.co-sidebar__art{
+  position:absolute; left:0; right:0; bottom:0; width:100%; height:100px;
+  pointer-events:none; z-index:0; opacity:.9;
+}
+@media (max-height:800px){ .co-sidebar__art{display:none} }
+
+/* ===== Topbar (same sizes as admin) ===== */
+.tt-topbar{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:0 24px; height:56px; background:#fff; border-bottom:1px solid var(--co-border);
+}
+.tt-topbar button{background:none; border:0; font-size:20px; color:var(--co-blue); cursor:pointer}
+.tt-topbar__right{display:flex; align-items:center; gap:18px}
+.tt-bell{position:relative; font-size:18px !important}
+.tt-bell__dot{position:absolute; top:0; right:-1px; width:7px; height:7px; border-radius:50%; background:#f43f5e}
+.tt-user{display:flex; align-items:center; gap:10px}
+.tt-avatar{width:34px; height:34px; border-radius:50%; background:var(--co-blue); color:#fff; display:grid; place-items:center; font-size:18px}
+.tt-user strong{display:block; font-size:12px; font-weight:700; color:#0b3d7a; line-height:1.25}
+.tt-user small{display:block; font-size:9px; font-weight:400; color:#5a6f8f; line-height:1.25}
+.tt-user__chev{font-size:10px; color:#0b3d7a; align-self:flex-start; margin-top:3px}
+
+/* ===== Content ===== */
+.tt-content{background:var(--co-bg); padding:14px 20px 24px}
+
+/* Hero */
+.co-hero{
+  position:relative; overflow:hidden; border-radius:12px; min-height:116px;
+  background:linear-gradient(90deg,#0a3a8c 0%,#0a4aa8 45%,#2b7fd6 100%);
+  display:flex; align-items:center;
+}
+.co-hero__text{position:relative; z-index:1; padding:0 24px; color:#fff}
+.co-hero__text h1{margin:0 0 4px; font-size:26px; font-weight:800}
+.co-hero__text p{margin:0; font-size:14px}
+.co-hero__art{position:absolute; right:0; top:0; height:100%; width:60%}
+
+/* Stat cards */
+.co-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:14px 0}
+.co-stat{display:flex; align-items:center; gap:14px; padding:14px 18px; border-radius:10px; color:#fff; box-shadow:0 3px 10px rgba(10,74,168,.12)}
+.co-stat--green{background:linear-gradient(135deg,#10c36a,#0a9a8a)}
+.co-stat--blue{background:linear-gradient(135deg,#1560e8,#3aa0ff)}
+.co-stat__ico{font-size:34px; line-height:1}
+.co-stat__label{font-size:13px; font-weight:600; white-space:nowrap}
+.co-stat__value{font-size:26px; font-weight:800; line-height:1.1}
+
+/* Cards */
+.co-grid{display:grid; grid-template-columns:1.1fr 1fr; gap:14px}
+.co-card{background:#fff; border:1px solid var(--co-border); border-radius:12px; padding:14px 16px; min-width:0}
+.co-card__head{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+.co-card__head h3{margin:0; font-size:17px; font-weight:800; color:var(--co-title); flex:1}
+.co-card__ico{font-size:22px; color:var(--co-blue); line-height:1}
+.co-link{font-size:13px; font-weight:500; color:var(--co-blue); text-decoration:none; white-space:nowrap}
+.co-link:hover{text-decoration:underline}
+
+/* Table */
+.co-table-wrap{overflow-x:auto}
+.co-table{width:100%; border-collapse:collapse; font-size:13px; color:#12305e}
+.co-table thead th{background:#dbe9fa; color:#12305e; font-weight:600; text-align:left; padding:9px 12px}
+.co-table thead th:first-child{border-radius:6px 0 0 6px}
+.co-table thead th:last-child{border-radius:0 6px 6px 0}
+.co-table tbody td{padding:10px 12px; border-bottom:1px solid #e8eff8}
+.co-table tbody tr:last-child td{border-bottom:0}
+.ta-c{text-align:center !important}
+.co-empty{text-align:center; color:#7b93aa; padding:22px !important}
+
+/* Status pills */
+.co-pill{display:inline-block; min-width:76px; text-align:center; font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; color:#fff}
+.co-pill--green {background:#22c277}
+.co-pill--blue  {background:#1a8cf0}
+.co-pill--yellow{background:#f2b629}
+.co-pill--red   {background:#e5484d}
+
+/* Chart */
+.co-chart{width:100%; height:auto; max-height:270px; display:block}
+.co-chart__grid{stroke:#dfe8f3; stroke-width:1}
+.co-chart__txt{fill:#2a3b55; font:12px 'Inter',sans-serif}
+.co-chart__area{fill:rgba(26,140,240,.18)}
+.co-chart__line{fill:none; stroke:#1a7bf0; stroke-width:2.5; stroke-linejoin:round}
+.co-chart__dot{fill:#1a7bf0; stroke:#fff; stroke-width:1.5}
+
+/* ===== Responsive ===== */
+@media (max-width:1200px){ .co-stats{grid-template-columns:repeat(2,1fr)} .co-grid{grid-template-columns:1fr} }
+@media (max-width:560px){ .co-stats{grid-template-columns:1fr} .co-hero__text h1{font-size:22px} }
+
+/* ===== Buttons ===== */
+.co-btn{
+  display:inline-flex; align-items:center; gap:8px; padding:8px 16px; border-radius:10px;
+  background:var(--co-blue); color:#fff; border:0; font:600 13px/1 'Inter',sans-serif;
+  text-decoration:none; cursor:pointer; white-space:nowrap;
+}
+.co-btn i{font-size:16px}
+.co-btn:hover{background:#0858c9; color:#fff}
+.co-btn--sm{padding:6px 12px; font-size:12px; border-radius:8px}
+.co-btn--sm i{font-size:14px}
+.co-btn--ghost{background:#e8f1fd; color:var(--co-blue)}
+.co-btn--ghost:hover{background:#d6e7fb; color:#0858c9}
+
+/* ===== Page cards under a banner ===== */
+.co-card--spaced{margin-top:14px}
+.co-table--light thead th{background:#e6f1fd}
+.ta-r{text-align:right !important}
+.co-empty--blue{color:var(--co-title) !important; font-size:14px}
+.co-empty--blue a{color:var(--co-blue); font-weight:600; text-decoration:none}
+.co-empty--blue a:hover{text-decoration:underline}
+
+/* =====================================================================
+   Match the ADMIN dashboard sizes (values taken from admin dashboard.blade.php)
+   Keep this block at the END of the file so it wins over the rules above.
+   ===================================================================== */
+
+.tt-content{padding:8px 24px 32px}
+
+/* Banner: 117px tall, title 22px, subtitle 11px */
+.co-hero{height:117px; min-height:0; border-radius:12px; align-items:flex-start}
+.co-hero__text{padding:36px 18px 0}
+.co-hero__text h1{font-size:22px; font-weight:700; letter-spacing:-.2px; margin:0}
+.co-hero__text p{font-size:11px; margin:5px 0 0}
+
+/* Stat cards: 82px tall, label 10.5px, value 26px */
+.co-stats{gap:10px; margin:14px 0 13px}
+.co-stat{height:82px; padding:10px 14px; gap:11px; border-radius:5px; box-shadow:none}
+.co-stat__ico{font-size:30px}
+.co-stat__label{font-size:10.5px; font-weight:700}
+.co-stat__value{font-size:26px; font-weight:700; line-height:1.1; margin-top:1px}
+
+/* Cards / panels */
+.co-grid{gap:16px}
+.co-card{background:#f8fcff; border:1px solid #d3e5f5; border-radius:5px; padding:12px 10px 8px}
+.co-card--spaced{margin-top:14px}
+.co-card__head{gap:7px; margin-bottom:9px}
+.co-card__head h3{font-size:12.5px; font-weight:700; color:#0a56b3}
+.co-card__ico{font-size:14px}
+.co-link{font-size:7.5px}
+
+/* Tables: header 7.5px / row 7.5px, same row heights as admin */
+.co-table{font-size:7.5px}
+.co-table thead th,
+.co-table--light thead th{background:#e1effa; color:#0a84ff; font-size:7.5px; font-weight:700; padding:0 8px; height:20px}
+.co-table tbody td{padding:0 8px; height:30px; font-size:7.5px; color:#0b3d7a; border-bottom:1px solid #e6f0f9}
+.co-empty{font-size:8px; color:#6f93b8; padding:12px 4px !important}
+.co-empty--blue{font-size:8px}
+
+/* Status pills */
+.co-pill{min-width:36px; padding:5px 8px; border-radius:4px; font-size:7px; font-weight:500}
+
+/* Buttons */
+.co-btn{padding:7px 14px; font-size:11px; border-radius:8px}
+.co-btn i{font-size:13px}
+.co-btn--sm{padding:5px 10px; font-size:9px; border-radius:6px}
+.co-btn--sm i{font-size:11px}
+
+/* Sales chart text + lines */
+.co-chart{max-height:230px}
+.co-chart__txt{font-size:9px}
+.co-chart__line{stroke-width:2}
+.co-chart__dot{r:3.5}
+
+/* ===== Vehicle forms (edit / registration) ===== */
+.co-form-card{max-width:780px}
+
+/* ===== Tools in card header (Register button) ===== */
+.co-tools{display:flex; align-items:center; gap:10px}
+@media (max-width:760px){
+  .co-card__head{flex-wrap:wrap}
+  .co-tools{width:100%; flex-wrap:wrap}
+}
+
+/* ===== Search card above My vehicles ===== */
+.co-filter{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr auto;
+  gap:20px;
+  align-items:end;
+  padding:18px 20px;
+  border-radius:12px;
+}
+.co-filter__field{display:flex; flex-direction:column; gap:8px; min-width:0}
+.co-filter__field label{font-size:13px; font-weight:700; color:#0a56b3}
+.co-filter__field input,
+.co-filter__field select{
+  width:100%; height:44px; padding:0 14px;
+  border:1px solid #d3e5f5; border-radius:8px; background:#fff;
+  font:inherit; font-size:14px; color:#0b3d7a;
+}
+.co-filter__field input::placeholder{color:#8a97a8}
+.co-filter__field input:focus,
+.co-filter__field select:focus{
+  outline:0; border-color:#0a84ff; box-shadow:0 0 0 3px rgba(10,132,255,.15);
+}
+.co-filter__actions{display:flex; align-items:center; gap:12px}
+.co-filter__btn{height:44px; padding:0 30px; font-size:15px; border-radius:10px}
+.co-filter__btn i{font-size:16px}
+.co-filter .co-link{font-size:13px}
+
+@media (max-width:1000px){
+  .co-filter{grid-template-columns:1fr 1fr}
+  .co-filter__actions{grid-column:1 / -1}
+}
+@media (max-width:560px){
+  .co-filter{grid-template-columns:1fr}
+}
+/* ===== Bigger table (vehicles list) ===== */
+.co-table--lg{font-size:14px}
+.co-table--lg thead th{
+  font-size:13px;
+  height:42px;
+  padding:0 16px;
+}
+.co-table--lg tbody td{
+  font-size:14px;
+  height:56px;
+  padding:0 16px;
+}
+.co-table--lg .co-pill{
+  min-width:80px;
+  padding:6px 14px;
+  font-size:12px;
+  font-weight:600;
+  border-radius:999px;
+}
+.co-table--lg .co-btn--sm{
+  padding:8px 16px;
+  font-size:13px;
+  border-radius:8px;
+}
+.co-table--lg .co-btn--sm i{font-size:14px}
+.co-table--lg .co-empty,
+.co-table--lg .co-empty--blue{
+  font-size:15px;
+  padding:28px 8px !important;
+}
+
+/* Bigger card title for this page */
+.co-card__head h3{font-size:18px}
+.co-card__ico{font-size:22px}
+/* ===== Routes pages ===== */
+.co-filter--2{grid-template-columns:1fr 1fr auto}
+@media (max-width:1000px){ .co-filter--2{grid-template-columns:1fr 1fr} }
+@media (max-width:560px){ .co-filter--2{grid-template-columns:1fr} }
+
+.co-num{color:var(--co-blue); font-weight:600}
+
+.co-pill--soft-green{background:#dcf7e8; color:#14a455}
+.co-pill--soft-red{background:#fde3e3; color:#e11d2e}
+.co-table--lg .co-pill--soft-green,
+.co-table--lg .co-pill--soft-red{min-width:0; padding:5px 14px; font-weight:600}
+
+.co-form-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:8px}
+.co-form-actions{display:flex; gap:10px; margin-top:20px; padding:0 8px 8px}
+.co-err{color:#e11d2e; font-size:12px}
+@media (max-width:640px){ .co-form-grid{grid-template-columns:1fr} }
+.co-actions{display:flex; align-items:center; gap:8px}
+.co-actions form{margin:0}
+.co-btn--danger{background:#e5484d}
+.co-btn--danger:hover{background:#c93a3f; color:#fff}
+.co-readonly{
+  min-height:44px; display:flex; align-items:center; padding:0 14px;
+  border:1px solid #d3e5f5; border-radius:8px; background:#fff;
+  font-size:14px; color:#0b3d7a;
+}
+.co-form-actions form{margin:0}
+
+/* =====================================================================
+   Company dashboard banner: bus photo (same look as the admin banner)
+   Navy on the left, photo fading in on the right.
+   Needs: public/images/banner-bus.jpg
+   Keep this block at the VERY END of the file.
+   ===================================================================== */
+.co-hero{
+  background:#07408b;              /* solid navy like the admin banner */
+}
+.co-hero__text{z-index:2}          /* keep the text above the photo */
+
+.co-hero__img{
+  position:absolute; top:0; right:0; bottom:0;
+  width:52%;
+  background-size:cover;
+  background-position:right center;
+  background-repeat:no-repeat;
+  -webkit-mask-image:linear-gradient(to right, transparent 0, #000 28%);
+          mask-image:linear-gradient(to right, transparent 0, #000 28%);
+  pointer-events:none;
+  z-index:1;
+}
+
+/* old illustration is no longer used */
+.co-hero__art{display:none}
+
+@media (max-width:640px){
+  .co-hero__img{width:75%; opacity:.45}
+}
+
+/* =====================================================================
+   Terminal Fees pages (list, add form, view)
+   ===================================================================== */
+
+/* ---------- KPI cards ---------- */
+.co-kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:12px 0}
+.co-kpi{background:#f8fcff; border:1px solid #d3e5f5; border-radius:10px; padding:14px 16px}
+.co-kpi__ico{
+  width:30px; height:30px; border-radius:8px; margin-bottom:10px;
+  display:grid; place-items:center;
+  background:#e1effa; color:#0a84ff; font-size:15px;
+}
+.co-kpi__label{font-size:10.5px; font-weight:600; color:#0b3d7a}
+.co-kpi__value{font-size:22px; font-weight:800; line-height:1.2; margin:2px 0; color:#0a56b3}
+.co-kpi__sub{font-size:9px; color:#5a6f8f}
+.co-kpi__sub i{font-size:9px}
+.co-kpi__sub--up{color:#12a96b}
+.co-kpi__sub--down{color:#e5484d}
+
+/* ---------- Card with tabs + table ---------- */
+.co-fees{padding:14px 14px 16px}
+.co-tabbar{
+  display:flex; align-items:flex-end; justify-content:space-between; gap:12px;
+  border-bottom:2px solid #e1eef9; margin-bottom:12px;
+}
+.co-tabs{display:flex; gap:6px}
+.co-tab{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:10px 22px; margin-bottom:-2px;
+  font-size:12px; font-weight:700; color:#0b3d7a; text-decoration:none;
+  border-radius:8px 8px 0 0;
+}
+.co-tab:not(.is-active):hover{background:#eaf5ff}
+.co-tab.is-active{background:#0a84ff; color:#fff}
+.co-addbtn{height:38px; padding:0 20px; margin-bottom:8px}
+.tt-empty a{color:#0a84ff; font-weight:600}
+
+/* ---------- Add / view form (3 columns like the design) ---------- */
+.tt-fee-grid{grid-template-columns:repeat(3,1fr)}
+.tt-fee-grid > .tt-field{grid-column:span 1}
+.tt-fee-grid > .tt-field.span-full{grid-column:1 / -1}
+.tt-fee-grid .co-readonly{min-height:36px; font-size:11px; border-radius:6px}
+
+.co-peso{font-style:normal; font-weight:700; font-size:11px; color:#5a6f8f}
+.tt-input-icon .co-peso + .tt-input{padding-left:28px}
+
+.co-backlink{font-size:11px; font-weight:500; color:#0a84ff; text-decoration:none; white-space:nowrap}
+.co-backlink:hover{text-decoration:underline}
+
+.tt-form-actions--start{justify-content:flex-start; gap:10px}
+.tt-btn--soft{background:#e1effa; color:#0a56b3}
+.tt-btn--soft:hover{background:#d3e7f8}
+
+/* ---------- Responsive ---------- */
+@media (max-width:900px){
+  .tt-fee-grid{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .co-kpis{grid-template-columns:1fr}
+  .co-tabbar{flex-wrap:wrap}
+}
+
+/* =====================================================================
+   Reports page
+   ===================================================================== */
+
+/* 4 KPI cards in a row (also used by the Sales page) */
+.co-kpis--4{grid-template-columns:repeat(4,1fr)}
+
+/* ---------- Filter card ---------- */
+.co-rp-filter{padding:16px 18px}
+.co-rp-filter__row{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:14px}
+.co-rp-filter .tt-field label{font-size:12px; font-weight:700; color:#0a56b3}
+
+/* ---------- KPI cards (icon on the left) ---------- */
+.co-rk{
+  display:flex; align-items:center; gap:14px;
+  background:#f8fcff; border:1px solid #d3e5f5; border-radius:10px; padding:14px 16px;
+}
+.co-rk__ico{
+  width:42px; height:42px; border-radius:10px; flex:none;
+  display:grid; place-items:center; background:#e1effa; color:#0a56b3; font-size:18px;
+}
+.co-rk__label{font-size:11px; font-weight:600; color:#4a6486}
+.co-rk__value{font-size:20px; font-weight:800; line-height:1.2; color:#0a3a8a}
+
+/* ---------- Chart + Available reports ---------- */
+.co-rp-grid{display:grid; grid-template-columns:1.25fr 1fr; gap:14px; margin-top:12px}
+.co-rp-chart,.co-rp-avail{padding:14px 16px; min-width:0}
+.co-rp-range{margin-left:auto; font-size:11px; color:#5a6f8f; white-space:nowrap}
+
+.co-bars{display:flex; align-items:stretch; gap:10px; margin-top:8px}
+.co-bars__col{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:8px}
+.co-bars__track{
+  width:100%; height:210px; padding-top:22px; box-sizing:border-box;
+  display:flex; align-items:flex-end; justify-content:center;
+}
+.co-bars__bar{
+  position:relative; width:70%; max-width:44px; border-radius:6px 6px 0 0;
+  background:linear-gradient(180deg,#2f85f0 0%,#0a56b3 100%);
+}
+.co-bars__val{
+  position:absolute; bottom:100%; left:50%; transform:translateX(-50%);
+  margin-bottom:4px; font-size:9px; font-weight:700; color:#0a3a8a; white-space:nowrap;
+}
+.co-bars__lbl{font-size:10px; color:#5a6f8f}
+.co-bars--dense{gap:3px}
+.co-bars--dense .co-bars__val{display:none}
+.co-bars--dense .co-bars__lbl{font-size:8px}
+
+.co-av-list{display:flex; flex-direction:column; gap:8px}
+.co-av{
+  display:flex; align-items:center; gap:12px; padding:9px 12px;
+  background:#fff; border:1px solid #d3e5f5; border-radius:8px;
+  text-decoration:none; color:#0b3d7a;
+}
+a.co-av:hover{background:#eaf5ff}
+.co-av.is-soon{opacity:.55; cursor:not-allowed}
+.co-av__ico{
+  width:30px; height:30px; border-radius:8px; flex:none;
+  display:grid; place-items:center; background:#e1effa; color:#0a56b3; font-size:14px;
+}
+.co-av__txt{flex:1; min-width:0; display:flex; flex-direction:column}
+.co-av__txt strong{font-size:12px; font-weight:700}
+.co-av__txt small{font-size:10px; color:#5a6f8f}
+.co-av__chev{font-size:11px; color:#0a56b3}
+
+/* ---------- Sales report card ---------- */
+.co-rp-actions{margin-left:auto; display:flex; gap:8px}
+.co-rp-outline{background:#fff; color:#0a84ff; border:1px solid #0a84ff}
+.co-rp-outline:hover{background:#eaf5ff}
+.co-rp-total td{background:#f1f8ff; border-top:2px solid #d3e5f5}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1100px){
+  .co-kpis--4{grid-template-columns:repeat(2,1fr)}
+  .co-rp-filter__row{grid-template-columns:repeat(2,1fr)}
+  .co-rp-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .co-kpis--4,.co-rp-filter__row{grid-template-columns:1fr}
+}
+
+/* Sales Report page: 3-column filter */
+.co-rp-filter__row--3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1100px){ .co-rp-filter__row--3{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:560px){ .co-rp-filter__row--3{grid-template-columns:1fr} }
+/* ---- Settings & Profile ---- */
+.co-set-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;align-items:start}
+.co-set-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.co-set-row--3{grid-template-columns:repeat(3,1fr)}
+.co-check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:8px 0;
+  border:1px solid #d3e5f5;border-radius:10px;background:#fff;cursor:pointer}
+.co-check input{margin-top:3px;width:16px;height:16px;accent-color:#0a63d6}
+.co-check span{display:flex;flex-direction:column}
+.co-check strong{font-size:13px;color:#0b3d7a}
+.co-check small{font-size:12px;color:#6f93b8}
+.tt-form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+
+.co-pf-grid{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:16px;align-items:start}
+.co-pf-card{text-align:center}
+.co-pf-avatar{width:84px;height:84px;margin:6px auto 10px;border-radius:50%;background:#0a63d6;
+  color:#fff;display:grid;place-items:center;font-size:40px}
+.co-pf-badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#dff5e6;color:#1d7a3f;font-size:12px}
+.co-pf-muted{color:#6f93b8;font-size:12px}
+.co-pf-card p{margin:6px 0;font-size:13px}
+
+@media (max-width:900px){
+  .co-set-grid,.co-set-row,.co-set-row--3,.co-pf-grid{grid-template-columns:1fr}
+}
+.co-nav__chev{transition:transform .2s}
+.is-open > .co-nav__toggle .co-nav__chev{transform:rotate(90deg)}
+
+/* =====================================================================
+   Sales Report – print page (company/reports/sales-print.blade.php)
+   Scoped to body.co-print so it doesn't affect the dashboard pages.
+   ===================================================================== */
+.co-print{font-family:'Segoe UI',Arial,sans-serif; color:#0b3d7a; margin:32px; background:#fff}
+.co-print h1{margin:0 0 4px; font-size:22px}
+.co-print .meta{margin:0 0 18px; font-size:13px; color:#44607f; line-height:1.6}
+.co-print table{width:100%; border-collapse:collapse; font-size:13px}
+.co-print th,
+.co-print td{padding:9px 10px; text-align:left; border-bottom:1px solid #d3e5f5}
+.co-print th{background:#e1effa}
+.co-print tfoot td{border-top:2px solid #0b3d7a; border-bottom:0}
+.co-print .tt-empty{text-align:center; color:#6f93b8}
+@media print{ .co-print{margin:12mm} }
+
+/* ===== Vehicle registration: full-width form card ===== */
+.co-form-card{
+  max-width:none;
+  width:100%;
+  margin-left:0;
+  margin-right:0;
+}
+
+.tt-form-actions--split{
+  justify-content:space-between;
+}

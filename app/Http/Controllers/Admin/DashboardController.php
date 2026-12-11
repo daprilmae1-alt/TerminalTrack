@@ -28,19 +28,20 @@ class DashboardController extends Controller
         $activeUnits = Vehicle::whereIn('status', Vehicle::ACTIVE)->count();
         $activePrev  = Vehicle::whereIn('status', Vehicle::ACTIVE)->where('created_at', '<=', $weekAgo)->count();
 
-        $onQueue     = Trip::whereDate('trip_date', $today)->where('status', 'on_queue')->count();
-        $onQueuePrev = Trip::whereDate('trip_date', $sameDayLastW)->where('status', 'on_queue')->count();
+        $waiting     = ['scheduled', 'standby', 'about_to_depart', 'loading', 'on_queue', 'pending'];
+        $onQueue     = Trip::whereDate('trip_date', $today)->whereIn('status', $waiting)->count();
+        $onQueuePrev = Trip::whereDate('trip_date', $sameDayLastW)->whereIn('status', $waiting)->count();
 
         $departed     = Trip::whereDate('trip_date', $today)->where('status', 'departed')->count();
         $departedPrev = Trip::whereDate('trip_date', $sameDayLastW)->where('status', 'departed')->count();
 
-        $openComplaints = Complaint::whereIn('status', ['open', 'pending'])->count();
-        $complaintsNow  = Complaint::where('created_at', '>', $weekAgo)->count();
-        $complaintsPrev = Complaint::whereBetween('created_at', [$twoWeeksAgo, $weekAgo])->count();
+        $openComplaints = Complaint::whereNotNull('user_id')->whereIn('status', ['open', 'pending'])->count();
+        $complaintsNow  = Complaint::whereNotNull('user_id')->where('created_at', '>', $weekAgo)->count();
+        $complaintsPrev = Complaint::whereNotNull('user_id')->whereBetween('created_at', [$twoWeeksAgo, $weekAgo])->count();
 
-        $openLost  = LostItem::where('status', '!=', 'claimed')->count();
-        $lostNow   = LostItem::where('created_at', '>', $weekAgo)->count();
-        $lostPrev  = LostItem::whereBetween('created_at', [$twoWeeksAgo, $weekAgo])->count();
+        $openLost  = LostItem::whereNotNull('user_id')->where('status', '!=', 'claimed')->count();
+        $lostNow   = LostItem::whereNotNull('user_id')->where('created_at', '>', $weekAgo)->count();
+        $lostPrev  = LostItem::whereNotNull('user_id')->whereBetween('created_at', [$twoWeeksAgo, $weekAgo])->count();
 
         $passengers     = Ticket::whereDate('issued_at', $today)->where('status', '!=', 'cancelled')->count();
         $passengersPrev = Ticket::whereDate('issued_at', $sameDayLastW)->where('status', '!=', 'cancelled')->count();
@@ -57,7 +58,7 @@ class DashboardController extends Controller
         // ---- queue activity today ---------------------------------------
         $queue = Trip::with('vehicle')
             ->whereDate('trip_date', $today)
-            ->whereIn('status', ['active', 'on_trip', 'loading', 'on_queue', 'pending'])
+            ->whereIn('status', ['active', 'on_trip', 'loading', 'on_queue', 'pending', 'scheduled', 'standby', 'about_to_depart'])
             ->orderBy('departure_time')
             ->limit(4)
             ->get();
@@ -77,27 +78,17 @@ class DashboardController extends Controller
             'total_pct'  => $this->pct($sales + $fees, $salesPrev + $feesPrev),
         ];
 
-        // ---- announcements ----------------------------------------------
-        $published = Announcement::where('status', 'active')->orderByDesc('published_at');
-        $latest        = (clone $published)->first();
-        $announcements = (clone $published)->skip(1)->take(3)->get();
-
-        // ---- need attention (newest open complaints + lost items) -------
-        $attention = Complaint::whereIn('status', ['open', 'pending'])->latest()->take(3)->get()
-            ->map(fn ($c) => ['text' => 'Complaint: ' . $c->subject, 'at' => $c->created_at])
-            ->concat(
-                LostItem::where('status', '!=', 'claimed')->latest()->take(3)->get()
-                    ->map(fn ($l) => ['text' => 'Lost item: ' . strtolower($l->item), 'at' => $l->created_at])
-            )
-            ->sortByDesc('at')
-            ->take(3)
-            ->values();
+        // ---- announcements (latest 2, admin + company) -------------------
+        $announcements = Announcement::where('status', 'active')
+            ->orderByDesc('published_at')
+            ->take(2)
+            ->get();
 
         $hour     = now()->hour;
         $greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
 
         return view('dashboard.admin', compact(
-            'stats', 'queue', 'revenue', 'announcements', 'latest', 'attention', 'greeting', 'openComplaints'
+            'stats', 'queue', 'revenue', 'announcements', 'greeting', 'openComplaints'
         ));
     }
 

@@ -3,7 +3,7 @@
 @section('title', 'Vehicle List')
 
 @section('content')
-    <x-page-banner title="Vehicle List" subtitle="View and manage all registered vehicles." />
+    <x-page-banner title="Vehicle List" subtitle="View all registered vehicles." />
 
     @if (session('success'))
         <div style="margin-bottom:1rem;padding:.8rem 1rem;background:#d7f5e3;border:1px solid #a8e3c2;border-radius:8px;color:#1a7f4b;">
@@ -13,7 +13,7 @@
 
     <x-filter-bar>
         <div class="tt-field">
-            <label for="q">Search vehicle plate no...</label>
+            <label for="q">Plate Number</label>
             <input type="text" id="q" name="q" class="tt-input" placeholder="Enter plate number" value="{{ request('q') }}">
         </div>
         <div class="tt-field">
@@ -21,7 +21,7 @@
             <select id="type" name="type" class="tt-select">
                 <option value="">All Types</option>
                 @foreach ($types as $type)
-                    <option @selected(request('type') === $type)>{{ $type }}</option>
+                    <option value="{{ $type }}" @selected(request('type') === $type)>{{ $type }}</option>
                 @endforeach
             </select>
         </div>
@@ -30,17 +30,13 @@
             <select id="status" name="status" class="tt-select">
                 <option value="">All Status</option>
                 @foreach ($statuses as $status)
-                    <option @selected(request('status') === $status)>{{ $status }}</option>
+                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
                 @endforeach
             </select>
         </div>
     </x-filter-bar>
 
     <x-card title="Vehicles" icon="bi-bus-front">
-        <x-slot:actions>
-            <a href="{{ route('vehicles.create') }}" class="tt-btn tt-btn--primary"><i class="bi bi-plus-lg"></i> Add Vehicle</a>
-        </x-slot:actions>
-
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
@@ -55,7 +51,11 @@
                             <td>{{ $v['model'] }}</td>
                             <td>{{ $v['capacity'] }}</td>
                             <td><x-status-badge :status="$v['status']" /></td>
-                            <td><x-row-actions :view="false" :edit="route('vehicles.edit', $vehicle['id'] ?? $loop->iteration)" /></td>
+                            <td>
+                                <a href="{{ route('vehicles.show', $v['id']) }}" class="tt-btn tt-btn--primary tt-btn--sm" title="View">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="tt-empty">No vehicles found.</td></tr>

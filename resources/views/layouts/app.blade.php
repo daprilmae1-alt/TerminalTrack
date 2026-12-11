@@ -22,8 +22,11 @@
         @include('partials.topbar')
 
         <main class="tt-content">
+            @if (session('error'))
+                <div data-flash style="margin-bottom:1rem;padding:.8rem 1rem;background:#fde2e2;border-radius:8px;color:#b42318">{{ session('error') }}</div>
+            @endif
             @if (session('success'))
-                <div class="tt-alert" role="status">{{ session('success') }}</div>
+                <div class="tt-alert" data-flash role="status">{{ session('success') }}</div>
             @endif
 
             @yield('content')
@@ -33,5 +36,10 @@
 
 <script src="{{ asset('js/terminaltrack.js') }}"></script>
 @stack('scripts')
+<script>
+    setTimeout(function () {
+        document.querySelectorAll('[data-flash]').forEach(function (el) { el.remove(); });
+    }, 4000);
+</script>
 </body>
 </html>

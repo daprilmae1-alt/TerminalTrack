@@ -9,7 +9,7 @@
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
-                    <tr><th>#</th><th>Plate No.</th><th>Route</th><th>Loading Start</th><th>Passengers</th><th>Status</th><th>Actions</th></tr>
+                    <tr><th>#</th><th>Plate No.</th><th>Route</th><th>Loading Start</th><th>Passengers</th><th>Status</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($queue as $row)
@@ -20,10 +20,9 @@
                             <td>{{ $row['start'] }}</td>
                             <td>{{ $row['passengers'] }}</td>
                             <td><x-status-badge :status="$row['status']" /></td>
-                            <td><x-row-actions /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="tt-empty">The loading queue is empty.</td></tr>
+                        <tr><td colspan="6" class="tt-empty">The loading queue is empty.</td></tr>
                     @endforelse
                 </tbody>
             </table>

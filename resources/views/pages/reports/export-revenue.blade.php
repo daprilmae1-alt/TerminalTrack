@@ -143,51 +143,6 @@
         </div>
     </form>
 
-    <style>
-        .rv-crumbs { margin: .2rem 0 1rem; color: #0a5bd3; }
-        .rv-crumbs a { color: #0a5bd3; text-decoration: none; }
-        .rv-crumbs span { margin: 0 .4rem; color: #1f2d3d; }
-        .rv-crumbs strong { color: #1f2d3d; }
-
-        .rv-grid { display: grid; grid-template-columns: 1.2fr 1.6fr 1fr 1fr; gap: 1rem 1.5rem; }
-        .rv-range { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-        .rv-range small { display: block; font-size: .75rem; color: #5b6b7f; margin-bottom: .15rem; }
-        .rv-sub { margin: 1.25rem 0 .6rem; color: #0a3d8f; font-weight: 700; font-size: 1.1rem; }
-        .rv-gap { height: 1.25rem; }
-
-        .rv-formats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-        .rv-format { position: relative; display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: 1rem; border: 1.5px solid #d3e0f2; border-radius: 10px; background: #fff; cursor: pointer; text-align: center; }
-        .rv-format i { font-size: 2.2rem; }
-        .rv-format strong { color: #0a3d8f; font-size: 1.1rem; }
-        .rv-format small { color: #5b6b7f; }
-        .rv-format input { position: absolute; opacity: 0; }
-        .rv-radio { position: absolute; top: .7rem; right: .8rem; width: 20px; height: 20px; border: 1.5px solid #9db9e3; border-radius: 50%; background: #fff; }
-        .rv-format:has(input:checked) { border-color: #0a5bd3; box-shadow: 0 0 0 1px #0a5bd3; }
-        .rv-format:has(input:checked) .rv-radio { border: 6px solid #0a5bd3; }
-
-        .rv-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; }
-        .rv-stat { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; border: 1px solid #d3e0f2; border-radius: 8px; }
-        .rv-stat small { display: block; color: #0a3d8f; font-weight: 500; }
-        .rv-stat strong { font-size: 1.6rem; color: #0a2a5e; line-height: 1.2; }
-        .rv-icon { width: 48px; height: 48px; border-radius: 50%; background: #e0ecfb; color: #0a5bd3; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
-        .rv-icon--solid { background: #0a5bd3; color: #fff; font-weight: 700; }
-
-        .rv-table-wrap { max-height: 150px; overflow-y: auto; border: 1px solid #d3e0f2; border-radius: 8px; }
-        .rv-table { width: 100%; border-collapse: collapse; }
-        .rv-table th { position: sticky; top: 0; background: #e8f0fb; color: #0a3d8f; padding: .6rem .9rem; text-align: left; font-weight: 700; }
-        .rv-table td { padding: .5rem .9rem; border-top: 1px solid #e3ebf7; }
-        .rv-empty { text-align: center !important; color: #8a97a8; padding: 1.2rem !important; }
-
-        .rv-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
-        .rv-cancel { background: #fff; color: #0a5bd3; border: 1.5px solid #0a5bd3; text-decoration: none; }
-        .rv-cancel:hover { background: #eef4fd; color: #0a5bd3; }
-        .rv-alert { margin-bottom: 1rem; padding: .8rem 1rem; background: #fdecec; border: 1px solid #f5c2c2; border-radius: 8px; color: #8a1f1f; }
-        .rv-alert ul { margin: .4rem 0 0 1.1rem; padding: 0; }
-        @media (max-width: 1000px) {
-            .rv-grid, .rv-formats, .rv-stats { grid-template-columns: 1fr; }
-        }
-    </style>
-
     <script>
         (function () {
             const data = @json($data);

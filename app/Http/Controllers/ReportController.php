@@ -2,102 +2,173 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Assignment;
+use App\Models\Ticket;
+use App\Models\Trip;
+use App\Support\Fmt;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
-    // Sample data from the design – replace with Eloquent queries.
+    private const VOID = ['cancelled', 'canceled', 'refunded'];
 
-    private function sales(): array
+    private function day(Request $request): ?Carbon
+    {
+        if ($request->boolean('all')) return null;
+        $v = trim((string) $request->query('date', ''));
+        try { return $v !== '' ? Carbon::parse($v) : today(); } catch (\Throwable $e) { return today(); }
+    }
+
+    private function clock($t): string
+    {
+        return $t ? Carbon::parse($t)->format('h:i A') : '—';
+    }
+
+    private function drivers($trips): array
+    {
+        $crew = [];
+        Assignment::with('staff')->where('status', 'active')
+            ->whereIn('vehicle_id', $trips->pluck('vehicle_id')->filter()->unique())
+            ->get()->each(function ($a) use (&$crew) {
+                if ($a->staff && strtolower($a->staff->role) !== 'conductor') {
+                    $crew[$a->vehicle_id] ??= $a->staff->name;
+                }
+            });
+
+        return $crew;
+    }
+
+    private function saleRow(Ticket $t): array
     {
         return [
-            ['ticket' => 'TK-001', 'route' => 'Manila - Baguio',  'passenger' => 'Juan Dela Cruz', 'amount' => 450, 'method' => 'Cash',  'date' => '2025-06-01'],
-            ['ticket' => 'TK-002', 'route' => 'Manila - Baguio',  'passenger' => 'Maria Santos',   'amount' => 450, 'method' => 'GCash', 'date' => '2025-06-01'],
-            ['ticket' => 'TK-003', 'route' => 'Cebu - Davao',     'passenger' => 'Jose Reyes',     'amount' => 650, 'method' => 'Cash',  'date' => '2025-06-01'],
-            ['ticket' => 'TK-004', 'route' => 'Manila - Baguio',  'passenger' => 'Ana Lopez',      'amount' => 450, 'method' => 'Cash',  'date' => '2025-06-01'],
-            ['ticket' => 'TK-005', 'route' => 'Manila - Baguio',  'passenger' => 'Pedro Garcia',   'amount' => 450, 'method' => 'GCash', 'date' => '2025-06-01'],
-            ['ticket' => 'TK-006', 'route' => 'Manila - Dagupan', 'passenger' => 'Liza Mendoza',   'amount' => 400, 'method' => 'Cash',  'date' => '2025-06-01'],
+            'ticket'    => $t->ticket_no,
+            'ticket_no' => $t->ticket_no,
+            'route'     => $t->route,
+            'passenger' => $t->passenger_name,
+            'amount'    => (float) $t->amount,
+            'method'    => $t->pay_method === 'gcash' ? 'GCash' : 'Cash',
+            'date'      => optional($t->issued_at)->format('Y-m-d'),
         ];
     }
 
-    public function tripLogs()
+    private function salesRows(?Carbon $day = null, string $route = '', string $method = ''): array
     {
-        $logs = [
-            ['trip' => 'TRP-001', 'route' => 'Manila - Baguio',  'plate' => 'TC-001', 'driver' => 'Driver A', 'departure' => '08:00 AM', 'arrival' => '02:00 PM', 'status' => 'Completed'],
-            ['trip' => 'TRP-002', 'route' => 'Manila - Baguio',  'plate' => 'TC-002', 'driver' => 'Driver B', 'departure' => '09:00 AM', 'arrival' => '03:00 PM', 'status' => 'Completed'],
-            ['trip' => 'TRP-003', 'route' => 'Cebu - Davao',     'plate' => 'TC-003', 'driver' => 'Driver C', 'departure' => '10:00 AM', 'arrival' => '04:00 PM', 'status' => 'Pending'],
-            ['trip' => 'TRP-004', 'route' => 'Manila - Baguio',  'plate' => 'TC-004', 'driver' => 'Driver A', 'departure' => '11:00 AM', 'arrival' => '05:00 PM', 'status' => 'Completed'],
-            ['trip' => 'TRP-005', 'route' => 'Manila - Baguio',  'plate' => 'TC-005', 'driver' => 'Driver B', 'departure' => '12:00 PM', 'arrival' => '06:00 PM', 'status' => 'Completed'],
-            ['trip' => 'TRP-006', 'route' => 'Surigao - Tandag', 'plate' => 'TC-006', 'driver' => 'Driver C', 'departure' => '01:00 PM', 'arrival' => '07:00 PM', 'status' => 'Cancelled'],
-        ];
-
-        return view('pages.reports.trip-logs', ['logs' => $logs, 'routes' => collect($logs)->pluck('route')->unique()]);
+        return Ticket::query()
+            ->whereNotIn('status', self::VOID)
+            ->when($day, fn ($x) => $x->whereDate('issued_at', $day))
+            ->when($route !== '', fn ($x) => $x->where('route', $route))
+            ->latest('issued_at')->get()
+            ->map(fn ($t) => $this->saleRow($t))
+            ->when($method !== '', fn ($c) => $c->filter(fn ($r) => strtolower($r['method']) === strtolower($method)))
+            ->values()->all();
     }
 
-    public function ticketSales()
+    private function ticketRoutes(): array
     {
-        $sales = $this->sales();
+        return Ticket::query()->distinct()->pluck('route')->filter()->values()->all();
+    }
 
-        $summary = [
-            ['label' => 'Total Sales',  'value' => '₱24,120.00', 'icon' => 'bi-credit-card-2-front', 'color' => 'blue'],
-            ['label' => 'Tickets Sold', 'value' => '1,287',      'icon' => 'bi-ticket-perforated',   'color' => 'blue'],
-            ['label' => 'Refunds',      'value' => '₱1,450.00',  'icon' => 'bi-arrow-counterclockwise', 'color' => 'pink'],
-            ['label' => 'Net Revenue',  'value' => '₱22,670.00', 'icon' => 'bi-wallet2',             'color' => 'green'],
-        ];
+    private function tripRoutes(): array
+    {
+        return Trip::query()->distinct()->pluck('route')->filter()->values()->all();
+    }
+
+    private function tripRows($trips): array
+    {
+        $crew = $this->drivers($trips);
+
+        return $trips->map(function ($t) use ($crew) {
+            $no    = 'TRP-' . str_pad($t->id, 3, '0', STR_PAD_LEFT);
+            $plate = optional($t->vehicle)->plate_no ?: '—';
+
+            return [
+                'trip'      => $no,
+                'trip_no'   => $no,
+                'route'     => $t->route,
+                'plate'     => $plate,
+                'plate_no'  => $plate,
+                'driver'    => $crew[$t->vehicle_id] ?? '—',
+                'date'      => optional($t->trip_date)->format('Y-m-d'),
+                'departure' => $this->clock($t->departure_time),
+                'arrival'   => '—',
+                'status'    => Fmt::label($t->status),
+            ];
+        })->all();
+    }
+
+    public function tripLogs(Request $request)
+    {
+        $day   = $this->day($request);
+        $q     = trim((string) $request->query('q', ''));
+        $route = trim((string) $request->query('route', ''));
+
+        $trips = Trip::with('vehicle')
+            ->when($day, fn ($x) => $x->whereDate('trip_date', $day))
+            ->when($route !== '', fn ($x) => $x->where('route', $route))
+            ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w
+                ->where('id', 'like', "%{$q}%")
+                ->orWhereHas('vehicle', fn ($v) => $v->where('plate_no', 'like', "%{$q}%"))))
+            ->orderBy('departure_time')->get();
+
+        return view('pages.reports.trip-logs', [
+            'logs'   => $this->tripRows($trips),
+            'routes' => $this->tripRoutes(),
+        ]);
+    }
+
+    public function ticketSales(Request $request)
+    {
+        $day    = $this->day($request);
+        $route  = trim((string) $request->query('route', ''));
+        $method = trim((string) $request->query('method', ''));
+
+        $all = Ticket::query()
+            ->when($day, fn ($x) => $x->whereDate('issued_at', $day))
+            ->when($route !== '', fn ($x) => $x->where('route', $route))
+            ->get();
+
+        [$void, $valid] = $all->partition(fn ($t) => in_array(strtolower((string) $t->status), self::VOID, true));
+
+        $total = (float) $valid->sum('amount');
+        $peso  = fn ($n) => '₱' . number_format($n, 2);
 
         return view('pages.reports.ticket-sales', [
-            'sales'   => $sales,
-            'summary' => $summary,
-            'routes'  => collect($sales)->pluck('route')->unique(),
-            'methods' => ['Cash', 'GCash', 'Pay Maya'],
+            'sales'   => $this->salesRows($day, $route, $method),
+            'summary' => [
+                ['label' => 'Total Sales',  'value' => $peso($total), 'icon' => 'bi-credit-card-2-front', 'color' => 'blue'],
+                ['label' => 'Tickets Sold', 'value' => number_format($valid->count()), 'icon' => 'bi-ticket-perforated', 'color' => 'blue'],
+                ['label' => 'Refunds',      'value' => $peso((float) $void->sum('amount')), 'icon' => 'bi-arrow-counterclockwise', 'color' => 'pink'],
+                ['label' => 'Net Revenue',  'value' => $peso($total), 'icon' => 'bi-wallet2', 'color' => 'green'],
+            ],
+            'routes'  => $this->ticketRoutes(),
+            'methods' => ['Cash', 'GCash'],
         ]);
     }
 
-        // Sample revenue data (replace with your database query later)
-    private function revenueData(): array
+    public function revenue(Request $request)
     {
-        return [
-            ['ticket_no' => 'TK-001', 'route' => 'Manila - Baguio', 'passenger' => 'Juan Dela Cruz', 'amount' => 450, 'method' => 'Cash',  'date' => '2025-06-01'],
-            ['ticket_no' => 'TK-002', 'route' => 'Manila - Baguio', 'passenger' => 'Maria Santos',   'amount' => 450, 'method' => 'GCash', 'date' => '2025-06-01'],
-            ['ticket_no' => 'TK-003', 'route' => 'Cebu - Davao',    'passenger' => 'Jose Reyes',     'amount' => 650, 'method' => 'Cash',  'date' => '2025-06-01'],
-            ['ticket_no' => 'TK-004', 'route' => 'Cebu - Davao',    'passenger' => 'Ana Lopez',      'amount' => 650, 'method' => 'GCash', 'date' => '2025-06-02'],
-            ['ticket_no' => 'TK-005', 'route' => 'Manila - Baguio', 'passenger' => 'Pedro Garcia',   'amount' => 450, 'method' => 'Cash',  'date' => '2025-06-02'],
-            ['ticket_no' => 'TK-006', 'route' => 'Manila - Baguio', 'passenger' => 'Liza Mendoza',   'amount' => 200, 'method' => 'Cash',  'date' => '2025-06-03'],
-        ];
+        return view('pages.reports.revenue', [
+            'sales'   => $this->salesRows(
+                $this->day($request),
+                trim((string) $request->query('route', '')),
+                trim((string) $request->query('method', ''))
+            ),
+            'routes'  => $this->ticketRoutes(),
+            'methods' => ['Cash', 'GCash'],
+        ]);
     }
 
-    // Display Export Revenue Report page
     public function exportRevenue()
     {
-        $data = $this->revenueData();
-
         return view('pages.reports.export-revenue', [
-            'data'    => $data,
+            'data'        => $this->salesRows(),
             'reportTypes' => ['Revenue Report'],
-            'routes'  => array_values(array_unique(array_column($data, 'route'))),
-            'methods' => array_values(array_unique(array_column($data, 'method'))),
+            'routes'      => $this->ticketRoutes(),
+            'methods'     => ['Cash', 'GCash'],
         ]);
     }
 
-        // Display the Revenue page
-    public function revenue()
-    {
-        // Sample data (replace with your database query later)
-        $sales = [
-            ['ticket' => 'TKT-0001', 'route' => 'Manila - Baguio', 'passenger' => 'Juan Dela Cruz', 'amount' => 450, 'method' => 'Cash',   'date' => '2026-11-01'],
-            ['ticket' => 'TKT-0002', 'route' => 'Manila - Baguio', 'passenger' => 'Maria Santos',   'amount' => 450, 'method' => 'GCash',  'date' => '2026-11-01'],
-            ['ticket' => 'TKT-0003', 'route' => 'Cebu - Davao',    'passenger' => 'Pedro Reyes',    'amount' => 600, 'method' => 'Cash',   'date' => '2026-11-02'],
-            ['ticket' => 'TKT-0004', 'route' => 'Cebu - Davao',    'passenger' => 'Ana Mendoza',    'amount' => 600, 'method' => 'Card',   'date' => '2026-11-02'],
-            ['ticket' => 'TKT-0005', 'route' => 'Davao - Tagum',   'passenger' => 'Mark Torres',    'amount' => 120, 'method' => 'GCash',  'date' => '2026-11-03'],
-        ];
-
-        $routes  = array_values(array_unique(array_column($sales, 'route')));
-        $methods = ['Cash', 'GCash', 'Card'];
-
-        return view('pages.reports.revenue', compact('sales', 'routes', 'methods'));
-    }
-
-    // Download the revenue export file
     public function downloadRevenue(Request $request)
     {
         $request->validate([
@@ -109,22 +180,20 @@ class ReportController extends Controller
             'format'      => 'required|in:pdf,excel,csv',
         ]);
 
-        // Apply filters
-        $rows = array_values(array_filter($this->revenueData(), function ($r) use ($request) {
-            if ($request->filled('start_date') && $r['date'] < $request->start_date) return false;
-            if ($request->filled('end_date') && $r['date'] > $request->end_date) return false;
-            if ($request->filled('route') && $r['route'] !== $request->route) return false;
-            if ($request->filled('method') && $r['method'] !== $request->method) return false;
+        $rows = array_values(array_filter($this->salesRows(), function ($r) use ($request) {
+            if ($request->filled('start_date') && $r['date'] < $request->input('start_date')) return false;
+            if ($request->filled('end_date') && $r['date'] > $request->input('end_date')) return false;
+            if ($request->filled('route') && $r['route'] !== $request->input('route')) return false;
+            if ($request->filled('method') && $r['method'] !== $request->input('method')) return false;
             return true;
         }));
 
         $filename = 'revenue-report-' . date('Ymd-His');
 
-        // CSV
-        if ($request->format === 'csv') {
+        if ($request->input('format') === 'csv') {
             return response()->streamDownload(function () use ($rows) {
                 $out = fopen('php://output', 'w');
-                fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel reads it correctly
+                fwrite($out, "\xEF\xBB\xBF");
                 fputcsv($out, ['Ticket No.', 'Route', 'Passenger Name', 'Amount', 'Method', 'Date']);
                 foreach ($rows as $r) {
                     fputcsv($out, [$r['ticket_no'], $r['route'], $r['passenger'], number_format($r['amount'], 2, '.', ''), $r['method'], $r['date']]);
@@ -133,8 +202,7 @@ class ReportController extends Controller
             }, $filename . '.csv', ['Content-Type' => 'text/csv']);
         }
 
-        // Excel (HTML table that Excel opens, no package needed)
-        if ($request->format === 'excel') {
+        if ($request->input('format') === 'excel') {
             $html = '<meta charset="utf-8">' . view('pages.reports.revenue-table', ['rows' => $rows])->render();
 
             return response($html, 200, [
@@ -143,147 +211,71 @@ class ReportController extends Controller
             ]);
         }
 
-        // PDF (printable page, choose "Save as PDF" in the print dialog)
         return view('pages.reports.revenue-print', ['rows' => $rows]);
     }
-        // Dropdown options for the Queue Activity form (replace with database queries later)
-    private function queueOptions(): array
-    {
-        return [
-            'vehicles'   => ['TC-001' => 45, 'TC-002' => 45, 'TC-003' => 50, 'TC-004' => 50, 'TC-005' => 40, 'TC-006' => 40],
-            'routes'     => ['Manila - Baguio', 'Cebu - Davao', 'Manila - Bicol', 'Cagayan de Oro - Davao'],
-            'activities' => ['Arrival', 'Departure', 'Boarding', 'Waiting in Queue', 'Maintenance Check'],
-            'statuses'   => ['Waiting', 'Boarding', 'Departed', 'Completed', 'Cancelled'],
-        ];
-    }
 
-        // Sample data (replace with your database queries later)
-    private function queueVehicles(): array
+    public function queueActivity(Request $request)
     {
-        return [
-            ['plate_no' => 'TC-001', 'capacity' => 45],
-            ['plate_no' => 'TC-002', 'capacity' => 45],
-            ['plate_no' => 'TC-003', 'capacity' => 50],
-            ['plate_no' => 'TC-004', 'capacity' => 50],
-        ];
-    }
+        $day = $this->day($request);
 
-    private function queueRoutes(): array
-    {
-        return ['Manila - Baguio', 'Cebu - Davao'];
-    }
+        $trips = Trip::with('vehicle')
+            ->when($day, fn ($x) => $x->whereDate('trip_date', $day))
+            ->when($request->filled('route'), fn ($x) => $x->where('route', $request->input('route')))
+            ->when($request->filled('q'), fn ($x) => $x->whereHas('vehicle', fn ($v) => $v->where('plate_no', 'like', '%' . $request->input('q') . '%')))
+            ->orderBy('departure_time')->get();
 
-    private function queueActivityTypes(): array
-    {
-        return ['Boarding', 'Departure', 'Arrival', 'Queue Update', 'Delay'];
-    }
+        $filled = Ticket::whereIn('trip_id', $trips->pluck('id'))
+            ->whereNotIn('status', self::VOID)
+            ->selectRaw('trip_id, count(*) as c')->groupBy('trip_id')->pluck('c', 'trip_id');
 
-    private function queueStatuses(): array
-    {
-        return ['Waiting', 'Boarding', 'Departed', 'Cancelled'];
-    }
+        $activities = $trips->map(function ($t) use ($filled) {
+            $v = $t->vehicle;
 
-    // Display New Queue Activity page
-    public function createQueueActivity()
-    {
-        return view('pages.reports.queue-activity-form', [
-            'vehicles'      => $this->queueVehicles(),
-            'routes'        => $this->queueRoutes(),
-            'activityTypes' => $this->queueActivityTypes(),
-            'statuses'      => $this->queueStatuses(),
-        ]);
-    }
-
-        // Display the Queue Activity list page
-        // Display the Queue Activity list page
-    public function queueActivity()
-    {
-        // Sample data (replace with your database query later)
-        $activities = [
-            ['plate_no' => 'TC-001', 'route' => 'Manila - Baguio', 'activity' => 'Boarding',     'date' => '2026-11-02', 'time' => '09:00 AM', 'passengers' => 40, 'capacity' => 45, 'status' => 'Boarding'],
-            ['plate_no' => 'TC-002', 'route' => 'Manila - Baguio', 'activity' => 'Departure',    'date' => '2026-11-02', 'time' => '10:30 AM', 'passengers' => 45, 'capacity' => 45, 'status' => 'Departed'],
-            ['plate_no' => 'TC-003', 'route' => 'Cebu - Davao',    'activity' => 'Queue Update', 'date' => '2026-11-02', 'time' => '11:15 AM', 'passengers' => 12, 'capacity' => 50, 'status' => 'Waiting'],
-            ['plate_no' => 'TC-004', 'route' => 'Cebu - Davao',    'activity' => 'Delay',        'date' => '2026-11-02', 'time' => '01:00 PM', 'passengers' => 20, 'capacity' => 50, 'status' => 'Cancelled'],
-        ];
+            return [
+                'plate_no'   => optional($v)->plate_no ?: '—',
+                'route'      => $t->route,
+                'activity'   => Fmt::label($t->status),
+                'date'       => optional($t->trip_date)->format('Y-m-d'),
+                'time'       => $this->clock($t->departure_time),
+                'passengers' => (int) ($filled[$t->id] ?? 0),
+                'capacity'   => (int) ($v ? ($v->seats ?: $v->capacity) : 0),
+                'status'     => Fmt::label($t->status),
+            ];
+        })->when($request->filled('status'), fn ($c) => $c->where('status', $request->input('status')))
+          ->values()->all();
 
         return view('pages.reports.queue-activity', [
-            'activities'    => $activities,
-            'routes'        => $this->queueRoutes(),
-            'activityTypes' => $this->queueActivityTypes(),
-            'statuses'      => $this->queueStatuses(),
+            'activities' => $activities,
+            'routes'     => $this->tripRoutes(),
+            'statuses'   => ['Scheduled', 'Standby', 'About To Depart', 'Departed', 'Cancelled'],
         ]);
-    }
-
-    // Save the activity
-    public function storeQueueActivity(Request $request)
-    {
-        $data = $request->validate([
-            'plate_no'        => 'required|in:' . implode(',', array_column($this->queueVehicles(), 'plate_no')),
-            'route'           => 'required|in:' . implode(',', $this->queueRoutes()),
-            'activity_type'   => 'required|in:' . implode(',', $this->queueActivityTypes()),
-            'date'            => 'required|date',
-            'time'            => 'required',
-            'queue_capacity'  => 'required|integer|min:1',
-            'passenger_count' => 'required|integer|min:0|lte:queue_capacity',
-            'status'          => 'required|in:' . implode(',', $this->queueStatuses()),
-            'remarks'         => 'nullable|string|max:500',
-        ], [
-            'plate_no.required'        => 'Please select a vehicle.',
-            'route.required'           => 'Please select a route.',
-            'activity_type.required'   => 'Please select an activity type.',
-            'status.required'          => 'Please select a status.',
-            'passenger_count.lte'      => 'Passenger count must not exceed vehicle capacity.',
-        ]);
-
-        // TODO: save to your database, e.g. QueueActivity::create($data);
-
-        $listUrl = \Illuminate\Support\Facades\Route::has('reports.queue-activity.index')
-            ? route('reports.queue-activity.index')
-            : route('reports.queue-activity.create');
-
-        return redirect($listUrl)->with('success', 'Queue activity saved successfully.');
-    }
-
-        // Sample trip data (replace with your database query later)
-    private function tripData(): array
-    {
-        return [
-            ['trip_no' => 'TRP-001', 'route' => 'Manila - Baguio', 'plate_no' => 'TC-001', 'driver' => 'Driver A', 'date' => '2026-11-01', 'departure' => '06:00 AM', 'arrival' => '12:00 PM', 'status' => 'Completed'],
-            ['trip_no' => 'TRP-002', 'route' => 'Manila - Baguio', 'plate_no' => 'TC-002', 'driver' => 'Driver B', 'date' => '2026-11-01', 'departure' => '08:00 AM', 'arrival' => '02:00 PM', 'status' => 'Completed'],
-            ['trip_no' => 'TRP-003', 'route' => 'Cebu - Davao',    'plate_no' => 'TC-003', 'driver' => 'Driver C', 'date' => '2026-11-02', 'departure' => '09:00 AM', 'arrival' => '05:00 PM', 'status' => 'Pending'],
-            ['trip_no' => 'TRP-004', 'route' => 'Cebu - Davao',    'plate_no' => 'TC-004', 'driver' => 'Driver D', 'date' => '2026-11-02', 'departure' => '10:00 AM', 'arrival' => '06:00 PM', 'status' => 'Ongoing'],
-            ['trip_no' => 'TRP-005', 'route' => 'Manila - Baguio', 'plate_no' => 'TC-005', 'driver' => 'Driver E', 'date' => '2026-11-03', 'departure' => '07:00 AM', 'arrival' => '01:00 PM', 'status' => 'Cancelled'],
-            ['trip_no' => 'TRP-006', 'route' => 'Cebu - Davao',    'plate_no' => 'TC-006', 'driver' => 'Driver F', 'date' => '2026-11-03', 'departure' => '01:00 PM', 'arrival' => '09:00 PM', 'status' => 'Pending'],
-        ];
     }
 
     private function tripColumns(): array
     {
         return [
-            'trip_no'   => 'Trip No.',
-            'route'     => 'Route',
-            'plate_no'  => 'Plate No.',
-            'driver'    => 'Driver',
-            'departure' => 'Departure',
-            'arrival'   => 'Arrival',
-            'status'    => 'Status',
+            'trip_no' => 'Trip No.', 'route' => 'Route', 'plate_no' => 'Plate No.', 'driver' => 'Driver',
+            'departure' => 'Departure', 'arrival' => 'Arrival', 'status' => 'Status',
         ];
     }
 
-    // Display Export Trip Logs page
+    private function allTripRows(): array
+    {
+        return $this->tripRows(Trip::with('vehicle')->orderBy('trip_date')->orderBy('departure_time')->get());
+    }
+
     public function exportTripLogs()
     {
-        $trips = $this->tripData();
+        $trips = $this->allTripRows();
 
         return view('pages.reports.export-trip-logs', [
             'trips'    => $trips,
             'columns'  => $this->tripColumns(),
-            'routes'   => array_values(array_unique(array_column($trips, 'route'))),
-            'statuses' => ['Completed', 'Pending', 'Ongoing', 'Cancelled'],
+            'routes'   => $this->tripRoutes(),
+            'statuses' => array_values(array_unique(array_column($trips, 'status'))),
         ]);
     }
 
-    // Download the export file
     public function downloadTripLogs(Request $request)
     {
         $request->validate([
@@ -298,21 +290,18 @@ class ReportController extends Controller
             'columns.required' => 'Please select at least one column to include.',
         ]);
 
-        // Apply filters
-        $rows = array_filter($this->tripData(), function ($t) use ($request) {
-            if ($request->filled('start_date') && $t['date'] < $request->start_date) return false;
-            if ($request->filled('end_date') && $t['date'] > $request->end_date) return false;
-            if ($request->filled('route') && $t['route'] !== $request->route) return false;
-            if ($request->filled('status') && $t['status'] !== $request->status) return false;
+        $rows = array_filter($this->allTripRows(), function ($t) use ($request) {
+            if ($request->filled('start_date') && $t['date'] < $request->input('start_date')) return false;
+            if ($request->filled('end_date') && $t['date'] > $request->input('end_date')) return false;
+            if ($request->filled('route') && $t['route'] !== $request->input('route')) return false;
+            if ($request->filled('status') && $t['status'] !== $request->input('status')) return false;
             return true;
         });
 
-        $allColumns = $this->tripColumns();
-        $selected   = array_intersect_key($allColumns, array_flip($request->columns));
-        $filename   = 'trip-logs-' . date('Ymd-His');
+        $selected = array_intersect_key($this->tripColumns(), array_flip($request->input('columns')));
+        $filename = 'trip-logs-' . date('Ymd-His');
 
-        // CSV
-        if ($request->format === 'csv') {
+        if ($request->input('format') === 'csv') {
             return response()->streamDownload(function () use ($rows, $selected) {
                 $out = fopen('php://output', 'w');
                 fputcsv($out, array_values($selected));
@@ -323,8 +312,7 @@ class ReportController extends Controller
             }, $filename . '.csv', ['Content-Type' => 'text/csv']);
         }
 
-        // Excel (HTML table that Excel opens, no package needed)
-        if ($request->format === 'excel') {
+        if ($request->input('format') === 'excel') {
             $html = view('pages.reports.trip-logs-table', ['rows' => $rows, 'selected' => $selected])->render();
 
             return response($html, 200, [
@@ -333,7 +321,6 @@ class ReportController extends Controller
             ]);
         }
 
-        // PDF (printable page, choose "Save as PDF" in the print dialog)
         return view('pages.reports.trip-logs-print', ['rows' => $rows, 'selected' => $selected]);
     }
 }

@@ -15,14 +15,14 @@
             ['label' => 'Departure Status',             'route' => 'schedule.departures',  'match' => ['schedule.departures.*']],
         ]],
         ['label' => 'Routes', 'icon' => 'bi-signpost-split', 'children' => [
-            ['label' => 'Route Management', 'route' => 'routes.index', 'match' => ['routes.create', 'routes.store', 'routes.edit', 'routes.update']],
+            ['label' => 'Route Management', 'route' => 'routes.index', 'match' => ['routes.show']],
             ['label' => 'Stops / Terminals','route' => 'routes.stops', 'match' => ['routes.stops.*']],
             ['label' => 'Fare Management',  'route' => 'routes.fares', 'match' => ['routes.fares.*']],
         ]],
         ['label' => 'Vehicles', 'icon' => 'bi-bus-front', 'children' => [
-            ['label' => 'Vehicle List',         'route' => 'vehicles.index',  'match' => ['vehicles.edit', 'vehicles.update']],
-            ['label' => 'Vehicle Registration', 'route' => 'vehicles.create', 'match' => ['vehicles.store']],
+            ['label' => 'Vehicle List', 'route' => 'vehicles.index', 'match' => ['vehicles.show', 'vehicles.edit', 'vehicles.update']],
         ]],
+        ['label' => 'Companies', 'icon' => 'bi-building', 'route' => 'admin.companies.index', 'match' => ['admin.companies.*']],   // ← BAG-O
         ['label' => 'Tickets', 'icon' => 'bi-ticket-perforated', 'children' => [
             ['label' => 'Booking',                 'route' => 'tickets.bookings', 'match' => ['tickets.bookings.*']],
             ['label' => 'Cancellations/Refunds', 'route' => 'tickets.refunds', 'match' => ['tickets.refunds.*']],
@@ -35,7 +35,7 @@
             ['label' => 'Complaints', 'route' => 'passengers.complaints', 'match' => ['passengers.complaints.*']],
             ['label' => 'Lost & Found', 'route' => 'passengers.lost-found', 'match' => ['passengers.lost-found.*']],
         ]],
-        ['label' => 'Finance', 'icon' => 'bi-wallet2', 'route' => 'finance.index', 'match' => ['finance.*']],
+        
         ['label' => 'Announcements', 'icon' => 'bi-megaphone', 'route' => 'announcements.index', 'match' => ['announcements.*']],
         ['label' => 'Reports', 'icon' => 'bi-file-earmark-text', 'children' => [
             ['label' => 'Trip Logs',      'route' => 'reports.trip-logs',      'match' => ['reports.trip-logs.*']],

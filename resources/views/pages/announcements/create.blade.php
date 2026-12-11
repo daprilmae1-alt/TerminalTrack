@@ -106,36 +106,6 @@
         </div>
     </form>
 
-    <style>
-        .ta-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; }
-        .ta-full { grid-column: 1 / -1; }
-        .ta-gap { height: 1.25rem; }
-        .ta-req { color: #d62828; }
-
-        .ta-editor { border: 1px solid #d3e0f2; border-radius: 8px; overflow: hidden; background: #fff; }
-        .ta-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; padding: .5rem .75rem; background: #f3f6fb; border-bottom: 1px solid #d3e0f2; }
-        .ta-toolbar button { width: 34px; height: 34px; border: 0; background: transparent; border-radius: 6px; color: #1f2d3d; font-size: 1.05rem; cursor: pointer; }
-        .ta-toolbar button:hover { background: #dfeafb; color: #0a5bd3; }
-        .ta-sep { width: 1px; height: 22px; background: #d3e0f2; margin: 0 .35rem; }
-        .ta-area { min-height: 130px; padding: .9rem 1rem; outline: none; }
-        .ta-area:empty::before { content: attr(data-placeholder); color: #8a97a8; }
-        .ta-area table { border-collapse: collapse; width: 100%; }
-        .ta-area td { border: 1px solid #c9dbf4; padding: .4rem; }
-
-        .ta-upload { display: flex; align-items: center; justify-content: center; gap: .6rem; padding: 1.1rem; border: 1.5px dashed #9db9e3; border-radius: 8px; background: #f7faff; color: #0a3d8f; cursor: pointer; }
-        .ta-upload:hover { background: #eef4fd; }
-        .ta-upload i { font-size: 1.8rem; color: #0a5bd3; }
-
-        .ta-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
-        .ta-cancel { background: #fff; color: #0a5bd3; border: 1.5px solid #0a5bd3; text-decoration: none; }
-        .ta-cancel:hover { background: #eef4fd; color: #0a5bd3; }
-        .ta-alert { margin-bottom: 1rem; padding: .8rem 1rem; background: #fdecec; border: 1px solid #f5c2c2; border-radius: 8px; color: #8a1f1f; }
-        .ta-alert ul { margin: .4rem 0 0 1.1rem; padding: 0; }
-        @media (max-width: 900px) {
-            .ta-fields { grid-template-columns: 1fr; }
-        }
-    </style>
-
     <script>
         (function () {
             const editor  = document.getElementById('taEditor');

@@ -8,74 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href=https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{{ asset('css/terminaltrack.css') }}">
-    <style>
-        *{box-sizing:border-box;margin:0;padding:0}
-        body{
-            font-family:Inter,Arial,"Liberation Sans",sans-serif;
-            font-size:12px;color:#0b3d7a;background:#eef6fd;
-            -webkit-font-smoothing:antialiased;
-        }
-        a{color:inherit;text-decoration:none}
-        svg{display:block}
-
-        /* ---------- sidebar ---------- */
-        .side{
-            position:fixed;inset:0 auto 0 0;width:133px;z-index:20;
-            background:linear-gradient(180deg,#0b4ea6 0%,#0a3f87 55%,#082f68 100%);
-            color:#fff;overflow-y:auto;
-            transition:transform .2s;
-        }
-        .logo{height:65px;padding:15px 8px 0}
-        .logo b{font-size:15px;font-weight:700;letter-spacing:-.2px;display:block}
-        .logo b span{color:#2da2ff}
-        .logo small{display:block;font-size:6px;margin-top:1px;opacity:.9}
-        .nav a,.nav button,.nav summary{
-            display:flex;align-items:center;gap:5px;width:100%;
-            height:31px;padding:0 6px;
-            font:inherit;font-size:11.5px;white-space:nowrap;color:#fff;
-            background:none;border:0;cursor:pointer;text-align:left;list-style:none;
-        }
-        .nav summary::-webkit-details-marker{display:none}
-        .nav svg{width:13px;height:13px;flex:none}
-        .nav .chev{width:7px;height:7px;margin-left:2px;opacity:.9}
-        .nav a:hover,.nav button:hover,.nav summary:hover{background:rgba(255,255,255,.08)}
-        .nav .on{background:#0a84ff}
-        .nav details[open]>summary .chev{transform:rotate(90deg)}
-        .sub a{height:26px;padding-left:24px;font-size:10px;opacity:.92}
-        .sub a.on{background:#0a84ff;opacity:1}
-
-        /* ---------- top bar ---------- */
-        .main{margin-left:133px;min-height:100vh}
-        .top{
-            height:52px;background:#fff;display:flex;align-items:center;justify-content:space-between;
-            padding:0 22px 0 19px;
-        }
-        .burger{border:0;background:none;color:#0a6fd8;cursor:pointer}
-        .burger svg{width:17px;height:17px}
-        .who{display:flex;align-items:center;gap:14px}
-        .bell{position:relative;color:#0a84ff}
-        .bell svg{width:18px;height:18px}
-        .bell i{
-            position:absolute;top:-5px;right:-6px;min-width:11px;height:11px;border-radius:6px;
-            background:#ef4444;color:#fff;font:600 7px/11px Inter,Arial,sans-serif;text-align:center;font-style:normal;
-        }
-        .avatar{width:28px;height:28px;border-radius:50%;background:#0a84ff;color:#fff;display:grid;place-items:center}
-        .avatar svg{width:16px;height:16px}
-        .who b{display:block;font-size:12px;font-weight:700;color:#0a4aa0}
-        .who small{display:block;font-size:8px;color:#5a7fa8;margin-top:1px}
-
-        .content{padding:6px 22px 24px 17px}
-        body.collapsed .side{transform:translateX(-100%)}
-        body.collapsed .main{margin-left:0}
-
-        @media (max-width:820px){
-            .side{transform:translateX(-100%)}
-            .main{margin-left:0}
-            body.open .side{transform:none}
-        }
-    </style>
     @stack('styles')
     <script src="{{ asset('js/terminaltrack.js') }}" defer></script>
 </head>
@@ -173,10 +107,5 @@
     <main class="content">@yield('content')</main>
 </div>
 
-<script>
-    document.getElementById('burger').addEventListener('click', function () {
-        document.body.classList.toggle(window.innerWidth > 820 ? 'collapsed' : 'open');
-    });
-</script>
 </body>
 </html>

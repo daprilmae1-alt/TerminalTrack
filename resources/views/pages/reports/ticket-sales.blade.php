@@ -51,7 +51,7 @@
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
-                    <tr><th>#</th><th>Ticket No.</th><th>Route</th><th>Passenger</th><th>Amount</th><th>Method</th><th>Date</th><th>Actions</th></tr>
+                    <tr><th>#</th><th>Ticket No.</th><th>Route</th><th>Passenger</th><th>Amount</th><th>Method</th><th>Date</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($sales as $sale)
@@ -63,10 +63,9 @@
                             <td>₱{{ number_format($sale['amount'], 2) }}</td>
                             <td>{{ $sale['method'] }}</td>
                             <td>{{ $sale['date'] }}</td>
-                            <td><x-row-actions /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="tt-empty">No sales found.</td></tr>
+                        <tr><td colspan="7" class="tt-empty">No sales found.</td></tr>
                     @endforelse
                 </tbody>
             </table>

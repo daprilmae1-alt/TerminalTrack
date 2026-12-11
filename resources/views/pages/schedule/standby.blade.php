@@ -3,7 +3,7 @@
 @section('title', 'Standby Units')
 
 @section('content')
-    <x-page-banner title="Standby Units" subtitle="View and manage available standby units." image="terminal.jpg" />
+    <x-page-banner title="Standby Units" subtitle="View available standby units." image="terminal.jpg" />
 
     <x-card title="Standby Units" icon="bi-bus-front">
         <div class="tt-table-wrap">

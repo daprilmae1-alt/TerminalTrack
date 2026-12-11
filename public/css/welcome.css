@@ -1,0 +1,45 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#eef6fb;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#334155;display:flex;align-items:center;justify-content:center;padding:16px;-webkit-font-smoothing:antialiased}
+a{text-decoration:none}
+
+.shell{display:flex;width:100%;max-width:1000px;background:#fff;border-radius:16px;box-shadow:0 20px 45px rgba(11,46,107,.15);overflow:hidden}
+.content{flex:1;min-width:0;background:#f8fcff;border-top:14px solid #dff0fb;border-bottom:14px solid #dff0fb;padding:38px 46px;display:flex;flex-direction:column;justify-content:center}
+.art{width:360px;flex-shrink:0}
+.art img{display:block;width:100%;height:100%;object-fit:cover}
+
+/* brand */
+.brand{display:flex;align-items:center;gap:16px}
+.logo{width:60px;height:60px;border-radius:14px;background:#0b4fb3;color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0}
+.brand-name{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.brand-name .a{color:#0b2e6b}
+.brand-name .b{color:#0a7cff}
+.brand-sub{font-size:13px;color:#0b55a8;margin-top:2px}
+
+/* hero */
+h1{font-size:40px;line-height:1.14;font-weight:800;letter-spacing:-.02em;color:#0b2e6b;margin:34px 0 14px}
+h1 span{color:#0a7cff}
+.lead{font-size:15px;line-height:1.7;color:#64748b;max-width:460px}
+
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;padding:12px 26px;font:inherit;font-size:15px;font-weight:600;transition:background .15s,transform .05s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:#0a7cff;color:#fff;box-shadow:0 8px 18px rgba(10,124,255,.28)}
+.btn-primary:hover{background:#0668d9}
+
+/* features */
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:38px;padding-top:26px;border-top:1px solid #e1eef9}
+.feat{text-align:center}
+.ico{width:48px;height:48px;border-radius:50%;background:#e3f2fd;color:#0a7cff;display:grid;place-items:center;margin:0 auto 10px;font-size:20px}
+.feat strong{display:block;font-size:13px;color:#0b2e6b;margin-bottom:3px}
+.feat span{display:block;font-size:12px;line-height:1.45;color:#64748b}
+
+@media (max-width:860px){
+  .art{display:none}
+  .content{padding:28px 22px}
+  h1{font-size:32px}
+}
+@media (max-width:520px){
+  .features{grid-template-columns:1fr;gap:20px}
+  .brand-name{font-size:28px}
+  .btn{width:100%}
+}

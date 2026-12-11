@@ -95,47 +95,4 @@
             <i class="bi bi-chevron-left"></i> Back to Manifest
         </a>
     </div>
-
-    <style>
-        .pm-toolbar { display: flex; justify-content: flex-end; gap: .75rem; margin: 1.25rem 0 1rem; }
-        .pm-outline { background: #fff; color: #0a5bd3; border: 1.5px solid #0a5bd3; text-decoration: none; }
-        .pm-outline:hover { background: #eef4fd; color: #0a5bd3; }
-        .pm-back { margin-top: 1.25rem; }
-
-        .pm-sheet { background: #fff; border: 1px solid #e3ecf7; border-radius: 14px; padding: 1.5rem; }
-
-        .pm-trip { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; padding-bottom: 1.25rem; }
-        .pm-trip__icon { width: 84px; height: 84px; border-radius: 50%; background: #cfe2fa; display: flex; align-items: center; justify-content: center; color: #0a3d8f; font-size: 2.4rem; flex-shrink: 0; }
-        .pm-trip__title { flex: 1 1 220px; }
-        .pm-trip__title h2 { margin: 0; color: #0a3d8f; font-size: 1.7rem; font-weight: 700; }
-        .pm-trip__title p { margin: .25rem 0 0; font-size: 1.1rem; font-weight: 700; color: #0f2a52; }
-        .pm-trip__meta { display: flex; align-items: center; gap: .75rem; padding-left: 1.5rem; border-left: 1px solid #dbe6f5; }
-        .pm-trip__meta > i { font-size: 1.6rem; color: #0a5bd3; }
-        .pm-trip__meta span { display: block; font-size: .85rem; color: #64748b; }
-        .pm-trip__meta strong { font-size: 1.1rem; color: #0f2a52; }
-
-        .pm-list { border: 1px solid #dbe6f5; border-radius: 10px; overflow: hidden; }
-        .pm-list__head { padding: .8rem 1rem; background: #dfeafb; color: #0a3d8f; font-size: 1.2rem; font-weight: 700; }
-
-        .pm-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #dbe6f5; }
-        .pm-generated { color: #0a3d8f; font-size: .95rem; }
-        .pm-signature { width: 220px; text-align: center; font-size: .85rem; color: #0f2a52; }
-        .pm-signature__line { border-top: 1.5px solid #0a3d8f; margin-bottom: .3rem; }
-
-        @media (max-width: 900px) {
-            .pm-trip__meta { padding-left: 0; border-left: 0; }
-        }
-
-        @media print {
-            .no-print,
-            .tt-sidebar,
-            .tt-topbar,
-            header,
-            aside { display: none !important; }
-
-            body, main, .tt-main, .tt-content, .tt-page { margin: 0 !important; padding: 0 !important; background: #fff !important; }
-            .pm-sheet { border: 0; padding: 0; }
-            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        }
-    </style>
 @endsection

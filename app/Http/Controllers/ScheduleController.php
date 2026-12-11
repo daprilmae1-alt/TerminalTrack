@@ -2,163 +2,201 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Assignment;
+use App\Models\TerminalRoute;
+use App\Models\Ticket;
+use App\Models\Trip;
+use App\Models\Vehicle;
+use App\Support\Fmt;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class ScheduleController extends Controller
 {
-    // NOTE: every array below is sample data copied from the design.
-    // Replace with Eloquent queries (and apply request('route'), request('status') ... filters).
+    private const QUEUE = ['scheduled', 'standby', 'about_to_depart', 'loading', 'on_queue', 'pending'];
+    private const LOADING = ['standby', 'about_to_depart', 'loading', 'on_queue'];
 
-    // Shared sample trips (used by the list and the edit page)
-    private function tripsData(): array
+    private function parseDate($value): ?Carbon
     {
+        $value = trim((string) $value);
+        if ($value === '') return null;
+        try {
+            // date picker sends m-d-Y (e.g. 12-10-2026 = Dec 10)
+            if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $value)) {
+                return Carbon::createFromFormat('m-d-Y', $value);
+            }
+            return Carbon::parse($value);
+        } catch (\Throwable $e) { return null; }
+    }
+
+    private function clock($time): string
+    {
+        return $time ? Carbon::parse($time)->format('h:i A') : '—';
+    }
+
+    private function seats(?Vehicle $v): int
+    {
+        return $v ? (int) ($v->seats ?: $v->capacity) : 0;
+    }
+
+    private function crewFor($vehicleIds): array
+    {
+        $crew = [];
+        Assignment::with('staff')->where('status', 'active')
+            ->whereIn('vehicle_id', collect($vehicleIds)->filter()->unique()->all())
+            ->get()
+            ->each(function ($a) use (&$crew) {
+                if (! $a->staff) return;
+                $slot = strtolower($a->staff->role) === 'conductor' ? 'conductor' : 'driver';
+                $crew[$a->vehicle_id][$slot] ??= $a->staff->name;
+            });
+
+        return $crew;
+    }
+
+    private function todayTrips(array $statuses = [])
+    {
+        return Trip::with('vehicle')
+            ->whereDate('trip_date', today())
+            ->when($statuses, fn ($q) => $q->whereIn('status', $statuses))
+            ->orderBy('departure_time')
+            ->get();
+    }
+
+    private function tripRow(Trip $t, array $crew): array
+    {
+        $time = $this->clock($t->departure_time);
+        if ($t->trip_date && ! $t->trip_date->isToday()) {
+            $time = $t->trip_date->format('M d') . ' · ' . $time;
+        }
+
         return [
-            ['id' => 1, 'time' => '08:00 AM', 'route' => 'Surigao - Butuan',    'vehicle' => 'BUS-204', 'driver' => 'Juan Dela Cruz', 'type' => 'Bus',      'status' => 'On Queue'],
-            ['id' => 2, 'time' => '08:30 AM', 'route' => 'Surigao - Butuan',    'vehicle' => 'VAN-017', 'driver' => 'Pedro Santos',   'type' => 'Van',      'status' => 'On Trip'],
-            ['id' => 3, 'time' => '09:00 AM', 'route' => 'Surigao - Magpayang', 'vehicle' => 'MB-006',  'driver' => 'Jose Reyes',     'type' => 'Mini-bus', 'status' => 'Loading'],
-            ['id' => 4, 'time' => '09:30 AM', 'route' => 'Surigao - Placer',    'vehicle' => 'MC-031',  'driver' => 'Ana Mendoza',    'type' => 'Multicab', 'status' => 'Pending'],
-            ['id' => 5, 'time' => '10:00 AM', 'route' => 'Surigao - Tandag',    'vehicle' => 'BUS-205', 'driver' => 'Maria Santos',   'type' => 'Bus',      'status' => 'On Queue'],
-            ['id' => 6, 'time' => '10:30 AM', 'route' => 'Surigao - Davao',     'vehicle' => 'BUS-206', 'driver' => 'Mark Torres',    'type' => 'Bus',      'status' => 'Active'],
+            'id'      => $t->id,
+            'time'    => $time,
+            'route'   => $t->route,
+            'vehicle' => optional($t->vehicle)->plate_no ?: '—',
+            'driver'  => $crew[$t->vehicle_id]['driver'] ?? '—',
+            'type'    => optional($t->vehicle)->type ?: '—',
+            'status'  => Fmt::label($t->status),
         ];
     }
 
-    public function trips()
+    public function trips(Request $request)
     {
-        $trips = $this->tripsData();
+        $day    = $this->parseDate($request->query('date'));
+        $route  = trim((string) $request->query('route', ''));
+        $type   = trim((string) $request->query('type', ''));
+        $status = Fmt::key($request->query('status', ''));
 
-        $routes   = ['Surigao - Butuan', 'Surigao - Magpayang', 'Surigao - Placer', 'Surigao - Tandag', 'Surigao - Davao'];
+        $list = Trip::with('vehicle')
+            ->when($day,
+                fn ($q) => $q->whereDate('trip_date', $day),
+                fn ($q) => $q->whereDate('trip_date', '>=', today()))
+            ->when($route !== '',  fn ($q) => $q->where('route', $route))
+            ->when($status !== '', fn ($q) => $q->where('status', $status))
+            ->when($type !== '',   fn ($q) => $q->whereHas('vehicle', fn ($v) => $v->where('type', $type)))
+            ->orderBy('trip_date')->orderBy('departure_time')
+            ->limit(300)->get();
+
+        $crew  = $this->crewFor($list->pluck('vehicle_id'));
+        $trips = $list->map(fn ($t) => $this->tripRow($t, $crew))->all();
+
+        $routes = TerminalRoute::orderBy('origin')->get()->map->name
+            ->merge(Trip::query()->distinct()->pluck('route'))
+            ->filter()->unique()->values()->all();
+
         $types    = ['Bus', 'Van', 'Mini-bus', 'Multicab'];
-        $statuses = ['Active', 'On Queue', 'On Trip', 'Loading', 'Pending'];
+        $statuses = ['Scheduled', 'Standby', 'About To Depart', 'On Queue', 'Loading', 'On Trip', 'Active', 'Pending', 'Departed', 'Cancelled'];
 
         return view('pages.schedule.trips', compact('trips', 'routes', 'types', 'statuses'));
     }
 
-    public function createTrip()
+    public function showTrip($id)
     {
-        return view('pages.schedule.trip create');
-    }
-
-    // Options for the Edit Trip dropdowns (sample data)
-    private function editTripOptions(): array
-    {
-        $trips = $this->tripsData();
-
-        return [
-            'routes'       => ['Surigao - Butuan', 'Surigao - Magpayang', 'Surigao - Placer', 'Surigao - Tandag', 'Surigao - Davao'],
-            'vehicles'     => array_values(array_unique(array_column($trips, 'vehicle'))),
-            'drivers'      => array_values(array_unique(array_column($trips, 'driver'))),
-            'vehicleTypes' => ['Bus', 'Van', 'Mini-bus', 'Multicab'],
-            'statuses'     => ['Active', 'On Queue', 'On Trip', 'Loading', 'Pending'],
+        $t    = Trip::with('vehicle')->findOrFail($id);
+        $trip = $this->tripRow($t, $this->crewFor([$t->vehicle_id])) + [
+            'trip_date' => optional($t->trip_date)->format('Y-m-d'),
+            'remarks'   => '',
         ];
-    }
 
-    // Find one trip and shape it for the edit form
-    private function editTripFind($id): ?array
-    {
-        foreach ($this->tripsData() as $t) {
-            if ((int) $t['id'] === (int) $id) {
-                return [
-                    'id'             => $t['id'],
-                    'departure_time' => date('H:i', strtotime($t['time'])),
-                    'route'          => $t['route'],
-                    'vehicle'        => $t['vehicle'],
-                    'driver'         => $t['driver'],
-                    'vehicle_type'   => $t['type'],
-                    'trip_date'      => '2025-06-01',
-                    'status'         => $t['status'],
-                    'remarks'        => '',
-                ];
-            }
-        }
-
-        return null;
-    }
-
-    // Display Edit Trip page
-    public function editTrip($id)
-    {
-        $trip = $this->editTripFind($id);
-        abort_if(! $trip, 404);
-
-        return view('pages.schedule.trips-edit', ['trip' => $trip] + $this->editTripOptions());
-    }
-
-    // Save the changes
-    public function updateTrip(Request $request, $id)
-    {
-        abort_if(! $this->editTripFind($id), 404);
-
-        $o = $this->editTripOptions();
-
-        $data = $request->validate([
-            'departure_time' => 'required',
-            'route'          => 'required|in:' . implode(',', $o['routes']),
-            'vehicle'        => 'required|in:' . implode(',', $o['vehicles']),
-            'driver'         => 'required|in:' . implode(',', $o['drivers']),
-            'vehicle_type'   => 'required|in:' . implode(',', $o['vehicleTypes']),
-            'trip_date'      => 'required|date',
-            'status'         => 'required|in:' . implode(',', $o['statuses']),
-            'remarks'        => 'nullable|string|max:500',
-        ]);
-
-        // TODO: save to your database, e.g. Trip::findOrFail($id)->update($data);
-
-        return redirect()->route('schedule.trips')->with('success', 'Trip updated successfully.');
+        return view('pages.schedule.trips-show', compact('trip'));
     }
 
     public function standby()
     {
-        $units = [
-            ['plate' => 'BUS-207', 'type' => 'Bus',      'capacity' => 50, 'location' => 'Terminal',     'status' => 'Available'],
-            ['plate' => 'VAN-018', 'type' => 'Van',      'capacity' => 15, 'location' => 'Terminal',     'status' => 'Available'],
-            ['plate' => 'MB-007',  'type' => 'Mini-bus', 'capacity' => 30, 'location' => 'Parking Area', 'status' => 'Available'],
-            ['plate' => 'MC-032',  'type' => 'Multicab', 'capacity' => 12, 'location' => 'Terminal',     'status' => 'Available'],
-            ['plate' => 'BUS-208', 'type' => 'Bus',      'capacity' => 50, 'location' => 'Parking Area', 'status' => 'Available'],
-            ['plate' => 'VAN-019', 'type' => 'Van',      'capacity' => 15, 'location' => 'Terminal',     'status' => 'Available'],
-            ['plate' => 'BUS-209', 'type' => 'Bus',      'capacity' => 50, 'location' => 'Terminal',     'status' => 'Available'],
-        ];
+        $units = $this->todayTrips(['standby'])->map(fn ($t) => [
+            'plate'    => optional($t->vehicle)->plate_no ?: '—',
+            'type'     => optional($t->vehicle)->type ?: '—',
+            'capacity' => $this->seats($t->vehicle),
+            'location' => $t->route,
+            'status'   => 'Standby',
+        ])->all();
 
         return view('pages.schedule.standby', compact('units'));
     }
 
     public function queue()
     {
-        $queue = [
-            ['plate' => 'MB-006',  'route' => 'Surigao - Magpayang', 'start' => '09:00 AM', 'passengers' => '24/30', 'status' => 'Loading'],
-            ['plate' => 'MC-031',  'route' => 'Surigao - Placer',    'start' => '09:30 AM', 'passengers' => '8/12',  'status' => 'Pending'],
-            ['plate' => 'BUS-205', 'route' => 'Surigao - Tandag',    'start' => '10:00 AM', 'passengers' => '36/50', 'status' => 'On Queue'],
-            ['plate' => 'BUS-206', 'route' => 'Surigao - Davao',     'start' => '10:30 AM', 'passengers' => '42/50', 'status' => 'Active'],
-            ['plate' => 'VAN-018', 'route' => 'Surigao - Butuan',    'start' => '11:00 AM', 'passengers' => '10/15', 'status' => 'Loading'],
-            ['plate' => 'BUS-208', 'route' => 'Surigao - Magpayang', 'start' => '11:30 AM', 'passengers' => '28/50', 'status' => 'On Queue'],
-        ];
+        $trips = Trip::with('vehicle')
+            ->whereDate('trip_date', today())
+            ->whereIn('status', self::QUEUE)
+            ->orderByRaw('standby_at IS NULL')
+            ->orderBy('standby_at')
+            ->orderBy('departure_time')
+            ->get();
+
+        $filled = Ticket::whereIn('trip_id', $trips->pluck('id'))
+            ->where('status', '!=', 'cancelled')
+            ->selectRaw('trip_id, count(*) as c')
+            ->groupBy('trip_id')
+            ->pluck('c', 'trip_id');
+
+        $queue = $trips->map(fn ($t) => [
+            'plate'      => optional($t->vehicle)->plate_no ?: '—',
+            'route'      => $t->route,
+            'start'      => $this->clock($t->departure_time),
+            'passengers' => ($filled[$t->id] ?? 0) . '/' . $this->seats($t->vehicle),
+            'status'     => Fmt::label($t->status),
+        ])->all();
 
         return view('pages.schedule.queue', compact('queue'));
     }
 
     public function assignments()
     {
-        $assignments = [
-            ['plate' => 'BUS-204', 'route' => 'Surigao - Butuan',    'driver' => 'Juan Dela Cruz', 'conductor' => 'Maria Santos',  'status' => 'Assigned'],
-            ['plate' => 'VAN-017', 'route' => 'Surigao - Butuan',    'driver' => 'Pedro Santos',   'conductor' => 'N/A',           'status' => 'Assigned'],
-            ['plate' => 'MB-006',  'route' => 'Surigao - Magpayang', 'driver' => 'Jose Reyes',     'conductor' => 'Ana Mendoza',   'status' => 'Assigned'],
-            ['plate' => 'MC-031',  'route' => 'Surigao - Placer',    'driver' => 'Ana Mendoza',    'conductor' => 'N/A',           'status' => 'Assigned'],
-            ['plate' => 'BUS-205', 'route' => 'Surigao - Tandag',    'driver' => 'Maria Santos',   'conductor' => 'Pedro Garcia',  'status' => 'Assigned'],
-            ['plate' => 'BUS-206', 'route' => 'Surigao - Davao',     'driver' => 'Mark Torres',    'conductor' => 'Liza Mendoza',  'status' => 'Assigned'],
-        ];
+        $trips = Trip::with('vehicle')
+            ->whereDate('trip_date', '>=', today())
+            ->orderBy('trip_date')->orderBy('departure_time')
+            ->limit(300)->get();
+        $crew = $this->crewFor($trips->pluck('vehicle_id'));
+
+        $assignments = $trips->map(function ($t) use ($crew) {
+            $driver    = $crew[$t->vehicle_id]['driver'] ?? null;
+            $conductor = $crew[$t->vehicle_id]['conductor'] ?? null;
+
+            return [
+                'plate'     => optional($t->vehicle)->plate_no ?: '—',
+                'route'     => $t->route,
+                'driver'    => $driver ?? 'N/A',
+                'conductor' => $conductor ?? 'N/A',
+                'status'    => ($driver || $conductor) ? 'Assigned' : 'Unassigned',
+            ];
+        })->values()->all();
 
         return view('pages.schedule.assignments', compact('assignments'));
     }
 
     public function departures()
     {
-        $departures = [
-            ['plate' => 'BUS-204', 'route' => 'Surigao - Butuan',    'scheduled' => '08:00 AM', 'actual' => '08:05 AM', 'status' => 'Departed'],
-            ['plate' => 'VAN-017', 'route' => 'Surigao - Butuan',    'scheduled' => '08:30 AM', 'actual' => '08:30 AM', 'status' => 'Departed'],
-            ['plate' => 'MB-006',  'route' => 'Surigao - Magpayang', 'scheduled' => '09:00 AM', 'actual' => '--',       'status' => 'Loading'],
-            ['plate' => 'MC-031',  'route' => 'Surigao - Placer',    'scheduled' => '09:30 AM', 'actual' => '--',       'status' => 'Pending'],
-            ['plate' => 'BUS-205', 'route' => 'Surigao - Tandag',    'scheduled' => '10:00 AM', 'actual' => '--',       'status' => 'On Queue'],
-            ['plate' => 'BUS-206', 'route' => 'Surigao - Davao',     'scheduled' => '10:30 AM', 'actual' => '--',       'status' => 'Active'],
-        ];
+        $departures = $this->todayTrips()
+            ->reject(fn ($t) => $t->status === 'cancelled')
+            ->map(fn ($t) => [
+                'plate'     => optional($t->vehicle)->plate_no ?: '—',
+                'route'     => $t->route,
+                'scheduled' => $this->clock($t->departure_time),
+                'actual'    => $t->status === 'departed' ? $t->updated_at->format('h:i A') : '--',
+                'status'    => Fmt::label($t->status),
+            ])->values()->all();
 
         return view('pages.schedule.departures', compact('departures'));
     }

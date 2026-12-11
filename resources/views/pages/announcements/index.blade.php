@@ -37,6 +37,10 @@
         </div>
     </x-filter-bar>
 
+    @if (session('success'))
+        <div class="tt-alert">{{ session('success') }}</div>
+    @endif
+
     <x-card title="Announcements" icon="bi-megaphone">
         <x-slot:actions>
             <a href="{{ route('announcements.create') }}" class="tt-btn tt-btn--primary">
@@ -58,7 +62,21 @@
                             <td><x-status-badge :status="$a['type']" /></td>
                             <td>{{ $a['published'] }}</td>
                             <td><x-status-badge :status="$a['status']" /></td>
-                            <td><x-row-actions /></td>
+                            <td>
+                                <div class="ann-actions">
+                                    <x-row-actions :view="false" :edit="route('announcements.edit', $a['id'] ?? $loop->iteration)" />
+
+                                    <form action="{{ route('announcements.destroy', $a['id'] ?? $loop->iteration) }}" method="POST"
+                                          onsubmit="return confirm('Delete this announcement?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="tt-btn" title="Delete"
+                                                style="height:32px;padding:0 12px;background:#ef4444;color:#fff;border:0;border-radius:6px;cursor:pointer">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="tt-empty">No announcements found.</td></tr>

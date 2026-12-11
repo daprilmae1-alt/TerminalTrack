@@ -2,25 +2,57 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Complaint;
+use App\Models\LostItem;
+use App\Models\Ticket;
+use App\Models\User;
+use App\Support\Fmt;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class PassengerController extends Controller
 {
-    // Sample data from the design – replace with Eloquent queries.
+    private const VOID = ['cancelled', 'canceled', 'refunded'];
+
+    /** First filled column from a list of possible names. */
+    private function pick($model, array $columns, $default = null)
+    {
+        foreach ($columns as $c) {
+            $v = $model->getAttribute($c);
+            if ($v !== null && $v !== '') return $v;
+        }
+        return $default;
+    }
+
+    // ---------- Passengers who booked today ----------
+    private function passengersData(): array
+    {
+        $rows = Ticket::with('user')
+            ->whereDate('issued_at', today())
+            ->whereNotIn('status', self::VOID)
+            ->latest('issued_at')->get()
+            ->groupBy('passenger_name')
+            ->map(function ($group) {
+                $t = $group->first();
+                return [
+                    'id'        => 'PS-' . str_pad($group->min('id'), 3, '0', STR_PAD_LEFT),
+                    'name'      => $t->passenger_name,
+                    'contact'   => optional($t->user)->phone ?: '-',
+                    'email'     => optional($t->user)->email ?: '-',
+                    'route'     => $t->route,
+                    'last_trip' => $t->issued_at->format('Y-m-d'),
+                    'status'    => 'Active',
+                    'address' => null, 'gender' => null, 'birthdate' => null,
+                    'emergency_name' => null, 'emergency_contact' => null,
+                ];
+            })->values()->all();
+
+        return array_merge($rows, session('new_passengers', []));
+    }
 
     public function index()
     {
-        $passengers = [
-            ['name' => 'Juan Dela Cruz', 'contact' => '09123456789', 'email' => 'juan@email.com',  'route' => 'Manila - Baguio',  'last_trip' => '2025-06-01', 'status' => 'Active'],
-            ['name' => 'Maria Santos',   'contact' => '09123456788', 'email' => 'maria@email.com', 'route' => 'Manila - Cebu',    'last_trip' => '2025-06-01', 'status' => 'Active'],
-            ['name' => 'Jose Reyes',     'contact' => '09123456787', 'email' => 'jose@email.com',  'route' => 'Cavite - Baguio',  'last_trip' => '2025-06-01', 'status' => 'Active'],
-            ['name' => 'Ana Lopez',      'contact' => '09123456786', 'email' => 'ana@email.com',   'route' => 'Manila - Baguio',  'last_trip' => '2025-06-01', 'status' => 'Pending'],
-            ['name' => 'Pedro Garcia',   'contact' => '09123456785', 'email' => 'pedro@email.com', 'route' => 'Cavite - Baguio',  'last_trip' => '2025-06-01', 'status' => 'Inactive'],
-            ['name' => 'Liza Mendoza',   'contact' => '09123456784', 'email' => 'liza@email.com',  'route' => 'Manila - Dagupan', 'last_trip' => '2025-06-01', 'status' => 'Active'],
-        ];
-
-        // Include passengers submitted through the Add Passenger form
-        $passengers = array_merge($passengers, session('new_passengers', []));
+        $passengers = $this->passengersData();
 
         return view('pages.passengers.index', [
             'passengers' => $passengers,
@@ -29,23 +61,24 @@ class PassengerController extends Controller
         ]);
     }
 
-    // Display Add Passenger Form
+    public function showPassenger($id)
+    {
+        $passenger = collect($this->passengersData())->firstWhere('id', $id);
+        abort_if(! $passenger, 404);
+
+        return view('pages.passengers.show', ['passenger' => $passenger]);
+    }
+
     public function create()
     {
-        $routes = [
-            'Manila - Baguio',
-            'Manila - Cebu',
-            'Cavite - Baguio',
-            'Manila - Dagupan',
-        ];
+        $routes = Ticket::query()->distinct()->pluck('route')->filter()->values()->all();
 
         return view('pages.passengers.create', compact('routes'));
     }
 
-    // Save New Passenger
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $v = $request->validate([
             'name'              => 'required|string|max:255',
             'contact'           => 'required|string|max:30',
             'email'             => 'nullable|email|max:255',
@@ -58,98 +91,142 @@ class PassengerController extends Controller
             'emergency_contact' => 'nullable|string|max:30',
         ]);
 
-        $newPassengers = session('new_passengers', []);
-
-        $newPassengers[] = [
-            'id'                => 'PS-' . str_pad(count($newPassengers) + 1, 3, '0', STR_PAD_LEFT),
-            'name'              => $validated['name'],
-            'contact'           => $validated['contact'],
-            'email'             => $validated['email'] ?? '-',
-            'route'             => $validated['route'] ?? '-',
+        $list   = session('new_passengers', []);
+        $list[] = [
+            'id'                => 'PS-A' . (count($list) + 1),
+            'name'              => $v['name'],
+            'contact'           => $v['contact'],
+            'email'             => $v['email'] ?? '-',
+            'route'             => $v['route'] ?? '-',
             'last_trip'         => '-',
-            'status'            => $validated['status'],
-            'address'           => $validated['address'] ?? null,
-            'gender'            => $validated['gender'] ?? null,
-            'birthdate'         => $validated['birthdate'] ?? null,
-            'emergency_name'    => $validated['emergency_name'] ?? null,
-            'emergency_contact' => $validated['emergency_contact'] ?? null,
+            'status'            => $v['status'],
+            'address'           => $v['address'] ?? null,
+            'gender'            => $v['gender'] ?? null,
+            'birthdate'         => $v['birthdate'] ?? null,
+            'emergency_name'    => $v['emergency_name'] ?? null,
+            'emergency_contact' => $v['emergency_contact'] ?? null,
         ];
+        session(['new_passengers' => $list]);
 
-        session(['new_passengers' => $newPassengers]);
-
-        return redirect()
-            ->route('passengers.index')
-            ->with('success', 'Passenger added successfully!');
+        return redirect()->route('passengers.index')->with('success', 'Passenger added successfully!');
     }
 
-    public function history()
+    // ---------- Booking history (with working filters) ----------
+    private function parseDay($value): ?Carbon
     {
-        $history = [
-            ['ticket' => 'TK-001', 'passenger' => 'Juan Dela Cruz', 'route' => 'Manila - Baguio',  'departure' => '08:00 AM', 'seat' => '12', 'status' => 'Confirmed', 'date' => '2025-06-01'],
-            ['ticket' => 'TK-002', 'passenger' => 'Maria Santos',   'route' => 'Manila - Cebu',    'departure' => '09:30 AM', 'seat' => '08', 'status' => 'Pending',   'date' => '2025-06-01'],
-            ['ticket' => 'TK-003', 'passenger' => 'Jose Reyes',     'route' => 'Cavite - Baguio',  'departure' => '10:00 AM', 'seat' => '15', 'status' => 'Confirmed', 'date' => '2025-06-01'],
-            ['ticket' => 'TK-004', 'passenger' => 'Ana Lopez',      'route' => 'Manila - Baguio',  'departure' => '11:00 AM', 'seat' => '05', 'status' => 'Cancelled', 'date' => '2025-06-01'],
-            ['ticket' => 'TK-005', 'passenger' => 'Pedro Garcia',   'route' => 'Cavite - Baguio',  'departure' => '12:00 PM', 'seat' => '20', 'status' => 'Confirmed', 'date' => '2025-06-01'],
-            ['ticket' => 'TK-006', 'passenger' => 'Liza Mendoza',   'route' => 'Manila - Dagupan', 'departure' => '01:00 PM', 'seat' => '03', 'status' => 'Confirmed', 'date' => '2025-06-01'],
-        ];
+        $value = trim((string) $value);
+        if ($value === '') return null;
+
+        foreach (['d-m-Y', 'Y-m-d', 'm/d/Y'] as $format) {
+            try {
+                $d = Carbon::createFromFormat('!' . $format, $value);
+                if ($d && $d->format($format) === $value) return $d;
+            } catch (\Throwable $e) {}
+        }
+        return null;
+    }
+
+    public function history(Request $request)
+    {
+        $q      = trim((string) $request->query('q', ''));
+        $route  = trim((string) $request->query('route', ''));
+        $status = Fmt::key($request->query('status', ''));
+        $day    = $this->parseDay($request->query('date'));
+
+        $history = Ticket::with('trip')
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x
+                ->where('ticket_no', 'like', "%{$q}%")
+                ->orWhere('passenger_name', 'like', "%{$q}%")))
+            ->when($route !== '',  fn ($w) => $w->where('route', $route))
+            ->when($status !== '', fn ($w) => $w->where('status', $status))
+            ->when($day,           fn ($w) => $w->whereDate('issued_at', $day))
+            ->latest('issued_at')->limit(300)->get()
+            ->map(fn ($t) => [
+                'ticket'    => $t->ticket_no,
+                'passenger' => $t->passenger_name,
+                'route'     => $t->route,
+                'departure' => $t->trip?->departure_time ? Carbon::parse($t->trip->departure_time)->format('h:i A') : '—',
+                'seat'      => $t->seat_no ?: '-',
+                'status'    => Fmt::label($t->status),
+                'date'      => optional($t->issued_at)->format('Y-m-d'),
+            ]);
 
         return view('pages.passengers.history', [
-            'history'  => $history,
-            'routes'   => collect($history)->pluck('route')->unique(),
+            'history'  => $history->all(),
+            'routes'   => Ticket::query()->distinct()->pluck('route')->filter()->values(),
             'statuses' => ['Confirmed', 'Pending', 'Cancelled'],
         ]);
     }
 
-        public function complaints()
+    // ---------- Complaints sent by users ----------
+    private function complaintsData(): array
     {
-        $complaints = [
-            ['no' => 'CP-001', 'passenger' => 'Juan Dela Cruz', 'subject' => 'Delay in departure', 'date' => '2025-06-01', 'status' => 'Open'],
-            ['no' => 'CP-002', 'passenger' => 'Maria Santos',   'subject' => 'Unclean bus',        'date' => '2025-06-01', 'status' => 'Resolved'],
-            ['no' => 'CP-003', 'passenger' => 'Jose Reyes',     'subject' => 'Rude staff',         'date' => '2025-06-02', 'status' => 'Pending'],
-            ['no' => 'CP-004', 'passenger' => 'Ana Lopez',      'subject' => 'Overcharging',       'date' => '2025-06-02', 'status' => 'Open'],
-            ['no' => 'CP-005', 'passenger' => 'Pedro Garcia',   'subject' => 'Overcrowding',       'date' => '2025-06-03', 'status' => 'Resolved'],
-            ['no' => 'CP-006', 'passenger' => 'Liza Mendoza',   'subject' => 'Missing baggage',    'date' => '2025-06-03', 'status' => 'Resolved'],
-        ];
+        $rows = Complaint::whereNotNull('user_id')->latest('id')->get()->map(function ($c) {
+            $u = $c->getAttribute('user_id') ? User::find($c->getAttribute('user_id')) : null;
+            return [
+                'no'          => $c->complaint_no,
+                'passenger'   => $this->pick($c, ['passenger_name', 'passenger', 'name'], $u->name ?? '-'),
+                'subject'     => $this->pick($c, ['subject', 'title', 'type', 'category'], '-'),
+                'date'        => optional($c->created_at)->format('Y-m-d') ?? '-',
+                'status'      => Fmt::label($this->pick($c, ['status'], 'open')),
+                'contact'     => $this->pick($c, ['contact', 'contact_number', 'phone'], $u->phone ?? '-'),
+                'route'       => $this->pick($c, ['route']),
+                'priority'    => '-',
+                'description' => $this->pick($c, ['description', 'message', 'details', 'complaint'], ''),
+                'attachment'  => $this->pick($c, ['attachment', 'photo', 'image']),
+            ];
+        })->all();
 
-        // Include complaints submitted through the New Complaint form
-        $complaints = array_merge($complaints, session('new_complaints', []));
+        $resolved = session('resolved_complaints', []);
 
-        return view('pages.passengers.complaints', ['complaints' => $complaints, 'statuses' => ['Open', 'Pending', 'Resolved']]);
+        return array_map(function ($c) use ($resolved) {
+            if (in_array($c['no'], $resolved, true)) $c['status'] = 'Resolved';
+            return $c;
+        }, array_merge($rows, session('new_complaints', [])));
     }
 
-    // Display New Complaint Form
-    public function createComplaint()
+    public function complaints()
     {
-        $passengers = [
-            ['name' => 'Juan Dela Cruz', 'contact' => '09123456789'],
-            ['name' => 'Maria Santos',   'contact' => '09123456788'],
-            ['name' => 'Jose Reyes',     'contact' => '09123456787'],
-            ['name' => 'Ana Lopez',      'contact' => '09123456786'],
-            ['name' => 'Pedro Garcia',   'contact' => '09123456785'],
-            ['name' => 'Liza Mendoza',   'contact' => '09123456784'],
-        ];
-
-        // Include passengers added through the Add Passenger form
-        foreach (session('new_passengers', []) as $p) {
-            $passengers[] = ['name' => $p['name'], 'contact' => $p['contact']];
-        }
-
-        $nextNo = 'CP-' . str_pad(count(session('new_complaints', [])) + 7, 3, '0', STR_PAD_LEFT);
-
-        return view('pages.passengers.new-complaint', [
-            'passengers' => $passengers,
-            'subjects'   => ['Delay in departure', 'Unclean bus', 'Rude staff', 'Overcharging', 'Overcrowding', 'Missing baggage', 'Other'],
-            'routes'     => ['Manila - Baguio', 'Manila - Cebu', 'Cavite - Baguio', 'Manila - Dagupan'],
-            'priorities' => ['Low', 'Medium', 'High'],
+        return view('pages.passengers.complaints', [
+            'complaints' => $this->complaintsData(),
             'statuses'   => ['Open', 'Pending', 'Resolved'],
-            'nextNo'     => $nextNo,
         ]);
     }
 
-    // Save New Complaint
+    public function showComplaint($no)
+    {
+        $complaint = collect($this->complaintsData())->firstWhere('no', $no);
+        abort_if(! $complaint, 404);
+
+        return view('pages.passengers.complaint-show', ['complaint' => $complaint]);
+    }
+
+    public function resolveComplaint($no)
+    {
+        abort_if(! collect($this->complaintsData())->firstWhere('no', $no), 404);
+
+        if (! Complaint::where('complaint_no', $no)->update(['status' => 'resolved'])) {
+            session()->push('resolved_complaints', $no);
+        }
+
+        return redirect()->route('passengers.complaints')->with('success', "Complaint {$no} marked as resolved.");
+    }
+
+    public function createComplaint()
+    {
+        return view('pages.passengers.new-complaint', [
+            'passengers' => $this->passengersData(),
+            'subjects'   => ['Delay in departure', 'Unclean bus', 'Rude staff', 'Overcharging', 'Overcrowding', 'Missing baggage', 'Other'],
+            'routes'     => Ticket::query()->distinct()->pluck('route')->filter()->values()->all(),
+            'priorities' => ['Low', 'Medium', 'High'],
+            'statuses'   => ['Open', 'Pending', 'Resolved'],
+            'nextNo'     => 'CP-A' . (count(session('new_complaints', [])) + 1),
+        ]);
+    }
+
     public function storeComplaint(Request $request)
     {
-        $validated = $request->validate([
+        $v = $request->validate([
             'passenger'   => 'required|string|max:255',
             'contact'     => 'required|string|max:30',
             'subject'     => 'required|string|max:255',
@@ -161,80 +238,73 @@ class PassengerController extends Controller
             'attachment'  => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:2048',
         ]);
 
-        $attachment = $request->hasFile('attachment')
-            ? $request->file('attachment')->store('complaints', 'public')
-            : null;
+        Complaint::create([
+            'user_id'        => User::where('name', $v['passenger'])->value('id') ?? auth()->id(),
+            'complaint_no'   => 'CMP-' . strtoupper(\Illuminate\Support\Str::random(5)),
+            'passenger_name' => $v['passenger'],
+            'subject'        => $v['subject'],
+            'description'    => $v['description'],
+            'status'         => strtolower($v['status']),
+        ]);
 
-        $newComplaints = session('new_complaints', []);
-
-        $newComplaints[] = [
-            'no'          => 'CP-' . str_pad(count($newComplaints) + 7, 3, '0', STR_PAD_LEFT),
-            'passenger'   => $validated['passenger'],
-            'subject'     => $validated['subject'],
-            'date'        => $validated['date_filed'],
-            'status'      => $validated['status'],
-            'contact'     => $validated['contact'],
-            'route'       => $validated['route'] ?? null,
-            'priority'    => $validated['priority'],
-            'description' => $validated['description'],
-            'attachment'  => $attachment,
-        ];
-
-        session(['new_complaints' => $newComplaints]);
-
-        return redirect()
-            ->route('passengers.complaints')
-            ->with('success', 'Complaint submitted successfully!');
+        return redirect()->route('passengers.complaints')->with('success', 'Complaint submitted successfully!');
     }
 
-        public function lostFound()
+    // ---------- Lost & Found reported by users ----------
+    private function lostFoundItems(): array
     {
-        $items = [
-            ['ref' => 'LF-001', 'item' => 'Black Backpack', 'passenger' => 'Juan Dela Cruz', 'date' => '2025-06-01', 'status' => 'Found'],
-            ['ref' => 'LF-002', 'item' => 'Wallet',         'passenger' => 'Maria Santos',   'date' => '2025-06-01', 'status' => 'Found'],
-            ['ref' => 'LF-003', 'item' => 'Umbrella',       'passenger' => 'Jose Reyes',     'date' => '2025-06-02', 'status' => 'Pending'],
-            ['ref' => 'LF-004', 'item' => 'Mobile Phone',   'passenger' => 'Ana Lopez',      'date' => '2025-06-02', 'status' => 'Found'],
-            ['ref' => 'LF-005', 'item' => 'Jacket',         'passenger' => 'Pedro Garcia',   'date' => '2025-06-03', 'status' => 'Found'],
-            ['ref' => 'LF-006', 'item' => 'Handbag',        'passenger' => 'Liza Mendoza',   'date' => '2025-06-03', 'status' => 'Found'],
-        ];
+        $rows = LostItem::whereNotNull('user_id')->latest('id')->get()->map(function ($i) {
+            $u = $i->getAttribute('user_id') ? User::find($i->getAttribute('user_id')) : null;
+            return [
+                'ref'            => $i->reference_no,
+                'item'           => $this->pick($i, ['item', 'item_name', 'name', 'title'], '-'),
+                'passenger'      => $this->pick($i, ['passenger_name', 'passenger'], $u->name ?? '-'),
+                'date'           => optional($i->created_at)->format('Y-m-d') ?? '-',
+                'status'         => Fmt::label($this->pick($i, ['status'], 'pending')),
+                'category'       => $this->pick($i, ['category', 'type'], '-'),
+                'contact'        => $this->pick($i, ['contact', 'contact_number', 'phone'], $u->phone ?? null),
+                'location'       => $this->pick($i, ['location', 'location_lost', 'place', 'route'], '-'),
+                'description'    => $this->pick($i, ['description', 'details']),
+                'finder_name'    => $this->pick($i, ['claimant_name', 'finder_name']),
+                'finder_contact' => $this->pick($i, ['claimant_contact', 'finder_contact']),
+                'notes'          => $i->claimed_at
+                                        ? 'Claim submitted: ' . $i->claimed_at->format('Y-m-d h:i A')
+                                        : ($i->found_on ? 'Found on: ' . Carbon::parse($i->found_on)->format('Y-m-d') : null),
+            ];
+        })->all();
 
-        // Include items submitted through the Add Lost & Found Item form
-        $items = array_merge($items, session('new_lost_found', []));
-
-        return view('pages.passengers.lost-found', ['items' => $items, 'statuses' => ['Found', 'Pending', 'Claimed']]);
+        return array_merge($rows, session('new_lost_found', []));
     }
 
-    // Display Add Lost & Found Item Form
-    public function createLostFound()
+    public function lostFound()
     {
-        $passengers = [
-            ['name' => 'Juan Dela Cruz', 'contact' => '09123456789'],
-            ['name' => 'Maria Santos',   'contact' => '09123456788'],
-            ['name' => 'Jose Reyes',     'contact' => '09123456787'],
-            ['name' => 'Ana Lopez',      'contact' => '09123456786'],
-            ['name' => 'Pedro Garcia',   'contact' => '09123456785'],
-            ['name' => 'Liza Mendoza',   'contact' => '09123456784'],
-        ];
-
-        // Include passengers added through the Add Passenger form
-        foreach (session('new_passengers', []) as $p) {
-            $passengers[] = ['name' => $p['name'], 'contact' => $p['contact']];
-        }
-
-        $nextRef = 'LF-' . str_pad(count(session('new_lost_found', [])) + 7, 3, '0', STR_PAD_LEFT);
-
-        return view('pages.passengers.new-lost-found', [
-            'passengers' => $passengers,
-            'categories' => ['Bag / Luggage', 'Wallet / Purse', 'Mobile Phone', 'Clothing', 'Umbrella', 'Documents / ID', 'Electronics', 'Other'],
-            'statuses'   => ['Found', 'Pending', 'Claimed'],
-            'nextRef'    => $nextRef,
+        return view('pages.passengers.lost-found', [
+            'items'    => $this->lostFoundItems(),
+            'statuses' => ['Found', 'Pending', 'Claimed'],
         ]);
     }
 
-    // Save Lost & Found Item
+    public function showLostFound($ref)
+    {
+        $item = collect($this->lostFoundItems())->firstWhere('ref', $ref);
+        abort_if(! $item, 404);
+
+        return view('pages.passengers.lost-found-show', ['item' => $item]);
+    }
+
+    public function createLostFound()
+    {
+        return view('pages.passengers.new-lost-found', [
+            'passengers' => $this->passengersData(),
+            'categories' => ['Bag / Luggage', 'Wallet / Purse', 'Mobile Phone', 'Clothing', 'Umbrella', 'Documents / ID', 'Electronics', 'Other'],
+            'statuses'   => ['Found', 'Pending', 'Claimed'],
+            'nextRef'    => 'LF-A' . (count(session('new_lost_found', [])) + 1),
+        ]);
+    }
+
     public function storeLostFound(Request $request)
     {
-        $validated = $request->validate([
+        $v = $request->validate([
             'item'           => 'required|string|max:255',
             'category'       => 'required|string|max:100',
             'passenger'      => 'nullable|string|max:255',
@@ -248,27 +318,17 @@ class PassengerController extends Controller
             'notes'          => 'nullable|string|max:500',
         ]);
 
-        $newItems = session('new_lost_found', []);
+        LostItem::create([
+            'user_id'        => User::where('name', $v['passenger'] ?? '')->value('id') ?? auth()->id(),
+            'reference_no'   => 'LF-' . strtoupper(\Illuminate\Support\Str::random(5)),
+            'item'           => $v['item'],
+            'category'       => $v['category'],
+            'location'       => $v['location'],
+            'found_on'       => $v['date_reported'],
+            'passenger_name' => $v['passenger'] ?? null,
+            'status'         => strtolower($v['status']),
+        ]);
 
-        $newItems[] = [
-            'ref'            => 'LF-' . str_pad(count($newItems) + 7, 3, '0', STR_PAD_LEFT),
-            'item'           => $validated['item'],
-            'passenger'      => $validated['passenger'] ?: '-',
-            'date'           => $validated['date_reported'],
-            'status'         => $validated['status'],
-            'category'       => $validated['category'],
-            'contact'        => $validated['contact'] ?? null,
-            'location'       => $validated['location'],
-            'description'    => $validated['description'] ?? null,
-            'finder_name'    => $validated['finder_name'] ?? null,
-            'finder_contact' => $validated['finder_contact'] ?? null,
-            'notes'          => $validated['notes'] ?? null,
-        ];
-
-        session(['new_lost_found' => $newItems]);
-
-        return redirect()
-            ->route('passengers.lost-found')
-            ->with('success', 'Item saved successfully!');
+        return redirect()->route('passengers.lost-found')->with('success', 'Item saved successfully!');
     }
 }

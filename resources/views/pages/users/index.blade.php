@@ -33,7 +33,11 @@
                             <td>{{ $user['email'] }}</td>
                             <td>{{ $user['position'] }}</td>
                             <td><x-status-badge :status="$user['status']" /></td>
-                            <td><x-row-actions :view="route('users.show', $user['id'] ?? $loop->iteration)" :edit="false" /></td>
+                            <td>
+                                <x-row-actions
+                                    :view="route('users.show', $user['id'] ?? $loop->iteration)"
+                                    :edit="route('users.edit', $user['id'] ?? $loop->iteration)" />
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="tt-empty">No users found.</td></tr>
@@ -42,6 +46,5 @@
             </table>
         </div>
 
-        <x-pager :from="1" :to="count($users)" :total="count($users)" label="users" />
     </x-card>
 @endsection

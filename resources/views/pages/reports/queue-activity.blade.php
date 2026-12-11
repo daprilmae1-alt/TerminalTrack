@@ -5,17 +5,36 @@
 @section('content')
     <x-page-banner title="Queue Activity" subtitle="Monitor bus queue activity records." />
 
+    <x-filter-bar>
+        <div class="tt-field">
+            <label for="q">Plate No.</label>
+            <input type="text" id="q" name="q" class="tt-input" placeholder="Search plate number..." value="{{ request('q') }}">
+        </div>
+        <div class="tt-field">
+            <label for="route">Route</label>
+            <select id="route" name="route" class="tt-select">
+                <option value="">All Routes</option>
+                @foreach (collect($activities)->pluck('route')->unique() as $route)
+                    <option @selected(request('route') === $route)>{{ $route }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="tt-field">
+            <label for="status">Status</label>
+            <select id="status" name="status" class="tt-select">
+                <option value="">All Status</option>
+                @foreach (['Waiting', 'Boarding', 'Departed', 'Cancelled'] as $status)
+                    <option @selected(request('status') === $status)>{{ $status }}</option>
+                @endforeach
+            </select>
+        </div>
+    </x-filter-bar>
+
     @if (session('success'))
         <div class="ql-success">{{ session('success') }}</div>
     @endif
 
     <x-card title="Queue Activity Records" icon="bi-megaphone">
-        <div class="ql-toolbar">
-            <a href="{{ route('reports.queue-activity.create') }}" class="tt-btn tt-btn--primary">
-                <i class="bi bi-plus-lg"></i> New Activity
-            </a>
-        </div>
-
         <div class="ql-wrap">
             <table class="ql-table">
                 <thead>
@@ -47,19 +66,4 @@
             </table>
         </div>
     </x-card>
-
-    <style>
-        .ql-toolbar { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
-        .ql-wrap { overflow-x: auto; border: 1px solid #d3e0f2; border-radius: 8px; }
-        .ql-table { width: 100%; border-collapse: collapse; text-align: center; }
-        .ql-table th { background: #e8f0fb; color: #0a3d8f; padding: .65rem; font-weight: 700; }
-        .ql-table td { padding: .65rem; border-top: 1px solid #e3ebf7; }
-        .ql-empty { color: #8a97a8; padding: 1.2rem !important; }
-        .ql-badge { display: inline-block; padding: .2rem .9rem; border-radius: 6px; font-size: .85rem; font-weight: 600; }
-        .ql-badge--waiting   { background: #fdebc8; color: #a05a00; }
-        .ql-badge--boarding  { background: #d9e8ff; color: #0a5bd3; }
-        .ql-badge--departed  { background: #d7f5e3; color: #1a7f4b; }
-        .ql-badge--cancelled { background: #fddede; color: #b42318; }
-        .ql-success { margin-bottom: 1rem; padding: .8rem 1rem; background: #d7f5e3; border: 1px solid #a8e3c2; border-radius: 8px; color: #1a7f4b; }
-    </style>
 @endsection

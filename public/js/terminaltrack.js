@@ -121,3 +121,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 });
+
+document.addEventListener('DOMContentLoaded', function () {
+  var burger = document.getElementById('burger');
+  if (!burger) return;
+
+  burger.addEventListener('click', function () {
+    document.body.classList.toggle(window.innerWidth > 820 ? 'collapsed' : 'open');
+  });
+});

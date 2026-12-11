@@ -127,44 +127,6 @@
         </x-card>
     </form>
 
-    <style>
-        .au-crumbs { display: flex; gap: .5rem; align-items: center; margin: 1rem 0; font-size: 1.05rem; }
-        .au-crumbs a { color: #0a5bd3; text-decoration: none; }
-        .au-crumbs span { color: #8a97a8; }
-        .au-crumbs strong { color: #0a3d8f; }
-
-        .au-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 2rem; align-items: start; }
-        .au-col { display: flex; flex-direction: column; gap: 1.1rem; }
-        .au-span2 { grid-column: span 2; }
-
-        .tt-field label { display: block; font-weight: 700; color: #0a3d8f; margin-bottom: .4rem; }
-        .tt-field .tt-input, .tt-field .tt-select { width: 100%; }
-        .tt-field textarea.tt-input { resize: vertical; min-height: 90px; }
-
-        .au-chips { display: flex; align-items: center; gap: .6rem; margin-top: .45rem; padding: .45rem .8rem; background: #f3f7fd; border: 1px solid #d3e0f2; border-radius: 8px; }
-        .au-chip { background: none; border: 0; padding: 0; color: #0a5bd3; font-weight: 600; cursor: pointer; }
-        .au-chip:hover { text-decoration: underline; }
-        .au-sep { color: #8a97a8; }
-
-        .au-pass { position: relative; }
-        .au-pass .tt-input { padding-right: 2.8rem; }
-        .au-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: #0a5bd3; font-size: 1.2rem; cursor: pointer; }
-        .au-help { display: block; margin-top: .35rem; color: #5b6b7f; }
-        .au-error { color: #b42318; }
-
-        .au-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #e3ebf7; }
-        .au-cancel { background: #fff; color: #0a5bd3; border: 1.5px solid #0a5bd3; text-decoration: none; }
-        .au-cancel:hover { background: #eef4fd; color: #0a5bd3; }
-
-        .au-alert { margin-bottom: 1rem; padding: .8rem 1rem; background: #fdecec; border: 1px solid #f5c2c2; border-radius: 8px; color: #8a1f1f; }
-        .au-alert ul { margin: .4rem 0 0 1.1rem; padding: 0; }
-
-        @media (max-width: 900px) {
-            .au-grid { grid-template-columns: 1fr; }
-            .au-span2 { grid-column: auto; }
-        }
-    </style>
-
     <script>
         (function () {
             const position = document.getElementById('position');

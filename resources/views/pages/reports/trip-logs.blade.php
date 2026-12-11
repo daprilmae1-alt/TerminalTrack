@@ -3,7 +3,7 @@
 @section('title', 'Trip Logs')
 
 @section('content')
-    <x-page-banner title="Trip Logs" subtitle="View and manage all trip logs and schedules." />
+    <x-page-banner title="Trip Logs" subtitle="View all trip logs." />
 
     <x-filter-bar>
         <div class="tt-field" style="flex: 2 1 260px">

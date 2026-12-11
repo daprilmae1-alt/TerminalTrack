@@ -3,7 +3,7 @@
 @section('title', 'Booking')
 
 @section('content')
-    <x-page-banner title="Booking" subtitle="Manage ticket bookings for all routes." />
+    <x-page-banner title="Booking" subtitle="View ticket bookings." />
 
     <x-filter-bar>
         <div class="tt-field">
@@ -29,12 +29,6 @@
     </x-filter-bar>
 
     <x-card title="Booking" icon="bi-ticket-perforated">
-        <x-slot:actions>
-            <a href="{{ route('tickets.bookings.create') }}" class="tt-btn tt-btn--primary">
-                <i class="bi bi-plus-lg"></i> New Booking
-            </a>
-        </x-slot:actions>
-
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
@@ -50,7 +44,11 @@
                             <td>{{ $b['departure'] }}</td>
                             <td>{{ $b['seat'] }}</td>
                             <td><x-status-badge :status="$b['status']" /></td>
-                            <td><x-row-actions /></td>
+                            <td>
+                                <a href="{{ route('tickets.bookings.show', $b['pk'] ?? $loop->iteration) }}" class="tt-btn tt-btn--primary tt-btn--sm" title="View">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="8" class="tt-empty">No bookings found.</td></tr>

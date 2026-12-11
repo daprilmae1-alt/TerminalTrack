@@ -2,41 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Announcement;
 use Illuminate\Http\Request;
 
 class AnnouncementController extends Controller
 {
+    private const TYPES = ['Schedule', 'Safety', 'Info', 'Service', 'Urgent', 'Maintenance', 'General', 'Schedule Update', 'Emergency', 'Promotion'];
+    private const STATUSES = ['Active', 'Inactive', 'Draft'];
+
+    private function row(Announcement $a): array
+    {
+        return [
+            'id'           => $a->id,
+            'title'        => $a->title,
+            'message'      => strip_tags($a->message),
+            'type'         => $a->type,
+            'published'    => optional($a->published_at)->format('Y-m-d h:i A'),
+            'publish_date' => optional($a->published_at)->format('Y-m-d\TH:i'),
+            'status'       => ucfirst($a->status),
+        ];
+    }
+
     public function index()
     {
-        // Sample data from the design – replace with Eloquent queries.
-        $announcements = [
-            ['title' => 'Holiday Schedule',     'message' => 'The terminal will operate on a holiday schedule on May 1, 2025. Please plan...', 'type' => 'Schedule',    'published' => '2025-04-29 08:00 AM', 'status' => 'Active'],
-            ['title' => 'Safety Reminder',      'message' => 'For your safety, please fasten your seatbelt properly at all times...',          'type' => 'Safety',      'published' => '2025-04-28 10:30 AM', 'status' => 'Active'],
-            ['title' => 'Route Update',         'message' => 'Route TC-004 (Manila - Baguio) has a new schedule effective May 1...',          'type' => 'Info',        'published' => '2025-04-27 02:00 PM', 'status' => 'Active'],
-            ['title' => 'Ticketing Advisory',   'message' => 'Online ticketing is temporarily unavailable from 10:00 PM to 12:00 AM...',      'type' => 'Service',     'published' => '2025-04-26 07:45 PM', 'status' => 'Active'],
-            ['title' => 'Weather Advisory',     'message' => 'Due to heavy rains, some routes may experience delays. Please check for...',    'type' => 'Urgent',      'published' => '2025-04-25 09:30 AM', 'status' => 'Active'],
-            ['title' => 'Terminal Maintenance', 'message' => 'The terminal will be closed for routine maintenance on April 30, 2025...',      'type' => 'Maintenance', 'published' => '2025-04-24 05:00 PM', 'status' => 'Inactive'],
-        ];
-
-        // Add announcements saved from the Add Announcement form (newest first)
-        foreach (session('new_announcements', []) as $new) {
-            array_unshift($announcements, [
-                'title'     => $new['title'],
-                'message'   => strip_tags($new['message']),
-                'type'      => $new['category'] ?? 'General',
-                'published' => date('Y-m-d h:i A', strtotime($new['publish_date'])),
-                'status'    => $new['status'],
-            ]);
-        }
-
         return view('pages.announcements.index', [
-            'announcements' => $announcements,
-            'types'         => ['Schedule', 'Safety', 'Info', 'Service', 'Urgent', 'Maintenance', 'General', 'Schedule Update', 'Emergency', 'Promotion'],
-            'statuses'      => ['Active', 'Inactive', 'Draft'],
+            'announcements' => Announcement::orderByDesc('published_at')->get()->map(fn ($a) => $this->row($a))->all(),
+            'types'         => self::TYPES,
+            'statuses'      => self::STATUSES,
         ]);
     }
 
-    // Display Add Announcement Form
     public function create()
     {
         return view('pages.announcements.create', [
@@ -45,39 +40,73 @@ class AnnouncementController extends Controller
         ]);
     }
 
-    // Save Announcement
+    private function publishAt(string $value, $current = null)
+    {
+        $date = \Carbon\Carbon::parse($value);
+        if ($current && $current->isSameDay($date)) return $current;
+        return $date->isToday() ? now() : $date;
+    }
+
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $v = $request->validate([
             'title'        => 'required|string|max:255',
             'category'     => 'nullable|string|max:100',
             'publish_date' => 'required|date',
             'status'       => 'required|string|max:50',
             'message'      => 'required|string',
-            'attachment'   => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
         ]);
 
-        $attachmentPath = null;
-        if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('announcements', 'public');
-        }
+        Announcement::create([
+            'title'        => $v['title'],
+            'message'      => trim(strip_tags($v['message'])),
+            'type'         => $v['category'] ?? 'General',
+            'status'       => strtolower($v['status']),
+            'published_at' => $this->publishAt($v['publish_date']),
+        ]);
 
-        $newAnnouncements = session('new_announcements', []);
+        return redirect()->route('announcements.index')->with('success', 'Announcement published successfully!');
+    }
 
-        $newAnnouncements[] = [
-            'id'           => 'AN-' . str_pad(count($newAnnouncements) + 1, 3, '0', STR_PAD_LEFT),
-            'title'        => $validated['title'],
-            'category'     => $validated['category'] ?? null,
-            'publish_date' => $validated['publish_date'],
-            'status'       => $validated['status'],
-            'message'      => $validated['message'],
-            'attachment'   => $attachmentPath,
-        ];
+    public function edit($id)
+    {
+        $a = Announcement::findOrFail($id);
 
-        session(['new_announcements' => $newAnnouncements]);
+        return view('pages.announcements.edit', [
+            // the edit form's date input needs Y-m-d
+            'announcement' => ['published' => optional($a->published_at)->format('Y-m-d')] + $this->row($a),
+            'types'        => self::TYPES,
+            'statuses'     => self::STATUSES,
+        ]);
+    }
 
-        return redirect()
-            ->route('announcements.index')
-            ->with('success', 'Announcement published successfully!');
+    public function update(Request $request, $id)
+    {
+        $a = Announcement::findOrFail($id);
+
+        $v = $request->validate([
+            'title'     => 'required|string|max:255',
+            'type'      => 'required|in:' . implode(',', self::TYPES),
+            'status'    => 'required|in:' . implode(',', self::STATUSES),
+            'published' => 'required|date',
+            'message'   => 'required|string|max:1000',
+        ]);
+
+        $a->update([
+            'title'        => $v['title'],
+            'message'      => $v['message'],
+            'type'         => $v['type'],
+            'status'       => strtolower($v['status']),
+            'published_at' => $this->publishAt($v['published'], $a->published_at),
+        ]);
+
+        return redirect()->route('announcements.index')->with('success', 'Announcement updated successfully.');
+    }
+
+    public function destroy($id)
+    {
+        Announcement::findOrFail($id)->delete();
+
+        return redirect()->route('announcements.index')->with('success', 'Announcement deleted successfully.');
     }
 }

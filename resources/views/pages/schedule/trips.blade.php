@@ -49,10 +49,6 @@
     </x-filter-bar>
 
     <x-card title="Trip Schedule" icon="bi-calendar3">
-        <x-slot:actions>
-            <a href="{{ route('schedule.trips.create') }}" class="tt-btn tt-btn--primary"><i class="bi bi-plus-lg"></i> Add Trip</a>
-        </x-slot:actions>
-
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
@@ -68,7 +64,7 @@
                             <td>{{ $trip['driver'] }}</td>
                             <td>{{ $trip['type'] }}</td>
                             <td><x-status-badge :status="$trip['status']" /></td>
-                            <td><x-row-actions :edit="route('schedule.trips.edit', $trip['id'])" /></td>
+                            <td><x-row-actions :view="route('schedule.trips.show', $trip['id'])" /></td>
                         </tr>
                     @empty
                         <tr><td colspan="8" class="tt-empty">No trips found.</td></tr>

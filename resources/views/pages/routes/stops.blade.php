@@ -34,17 +34,10 @@
     @endif
 
     <x-card title="Stops/Terminals" icon="bi-geo-alt">
-        {{-- Button goes in the card header (top-right), like before --}}
-        <x-slot:actions>
-            <a href="{{ route('routes.stops.create') }}" class="tt-btn tt-btn--primary">
-                <i class="bi bi-plus-lg"></i> Add Terminal
-            </a>
-        </x-slot:actions>
-
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
-                    <tr><th>#</th><th>Terminal Name</th><th>Location</th><th>Capacity</th><th>Status</th><th>Actions</th></tr>
+                    <tr><th>#</th><th>Terminal Name</th><th>Routes</th><th>Capacity</th><th>Status</th><th>Actions</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($terminals as $t)
@@ -54,7 +47,7 @@
                             <td>{{ $t['location'] }}</td>
                             <td>{{ $t['capacity'] }}</td>
                             <td><x-status-badge :status="$t['status']" /></td>
-                            <td><x-row-actions :view="false" :edit="route('routes.stops.edit', $stop['id'] ?? $loop->iteration)" /></td>
+                            <td><x-row-actions :view="route('routes.stops.show', $t['id'] ?? $loop->iteration)" :edit="false" /></td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="tt-empty">No terminals found.</td></tr>

@@ -31,7 +31,7 @@
     <x-card title="Boarding & Manifest" icon="bi-clipboard-check">
         <x-slot:actions>
             {{-- Print the table only; the sidebar/topbar are hidden via the print rules in terminaltrack.css --}}
-            <a href="{{ route('tickets.manifest.print') }}" class="tt-btn tt-btn--primary">
+            <a href="{{ route('tickets.manifest.print', request()->query()) }}" class="tt-btn tt-btn--primary">
                 <i class="bi bi-printer"></i> Print Manifest
             </a>
         </x-slot:actions>
@@ -39,7 +39,7 @@
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
-                    <tr><th>#</th><th>Ticket No.</th><th>Passenger Name</th><th>Route</th><th>Departure</th><th>Seat No.</th><th>Status</th><th>Actions</th></tr>
+                    <tr><th>#</th><th>Ticket No.</th><th>Passenger Name</th><th>Route</th><th>Departure</th><th>Seat No.</th><th>Status</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($manifest as $m)
@@ -51,10 +51,9 @@
                             <td>{{ $m['departure'] }}</td>
                             <td>{{ $m['seat'] }}</td>
                             <td><x-status-badge :status="$m['status']" /></td>
-                            <td><x-row-actions /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="tt-empty">No passengers on the manifest.</td></tr>
+                        <tr><td colspan="7" class="tt-empty">No passengers on the manifest.</td></tr>
                     @endforelse
                 </tbody>
             </table>

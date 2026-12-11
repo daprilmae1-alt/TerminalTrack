@@ -3,7 +3,7 @@
 @section('title', 'Booking History')
 
 @section('content')
-    <x-page-banner title="Passengers" subtitle="View and manage passenger booking history." />
+    <x-page-banner title="Passengers" subtitle="Booking History." />
 
     <x-filter-bar>
         <div class="tt-field">

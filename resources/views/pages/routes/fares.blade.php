@@ -37,10 +37,10 @@
                         <tr>
                             <td class="tt-num">{{ $loop->iteration }}</td>
                             <td>{{ $fare['route'] }}</td>
-                            <td>{{ $fare['type'] }}</td>
-                            <td>₱{{ number_format($fare['fare'], 2) }}</td>
+                            <td>{{ $fare['vehicle_type'] }}</td>
+                            <td>₱{{ number_format($fare['base_fare'], 2) }}</td>
                             <td><x-status-badge :status="$fare['status']" /></td>
-                            <td><x-row-actions :view="false" :edit="route('routes.fares.edit', $fare['id'] ?? $loop->iteration)" /></td>
+                            <td><x-row-actions :view="route('routes.fares.show', $fare['id'])" :edit="false" /></td>
                         </tr>
                     @empty
                         <tr><td colspan="6" class="tt-empty">No fares found.</td></tr>

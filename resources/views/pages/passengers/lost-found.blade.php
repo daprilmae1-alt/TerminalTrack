@@ -3,7 +3,7 @@
 @section('title', 'Lost & Found')
 
 @section('content')
-    <x-page-banner title="Passengers" subtitle="View and manage lost and found items." />
+    <x-page-banner title="Passengers" subtitle="Lost & Found." />
 
     <x-filter-bar>
         <div class="tt-field">
@@ -29,12 +29,6 @@
     </x-filter-bar>
 
     <x-card title="Lost & Found" icon="bi-briefcase">
-        <x-slot:actions>
-            <a href="{{ route('passengers.lost-found.create') }}" class="tt-btn tt-btn--primary">
-                <i class="bi bi-plus-lg"></i> Add Item
-            </a>
-        </x-slot:actions>
-
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
@@ -49,7 +43,7 @@
                             <td>{{ $item['passenger'] }}</td>
                             <td>{{ $item['date'] }}</td>
                             <td><x-status-badge :status="$item['status']" /></td>
-                            <td><x-row-actions /></td>
+                            <td><x-row-actions :view="route('passengers.lost-found.show', $item['ref'])" :edit="false" /></td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="tt-empty">No items reported.</td></tr>

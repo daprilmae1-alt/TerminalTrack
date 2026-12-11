@@ -3,7 +3,7 @@
 @section('title', 'Driver & Conductor Assignment')
 
 @section('content')
-    <x-page-banner title="Driver & Conductor Assignment" subtitle="Assign and monitor personnel for each trip." image="driver.jpg" />
+    <x-page-banner title="Driver & Conductor Assignment" subtitle="Monitor assigned drivers and conductors." image="driver.jpg" />
 
     <x-card title="Assignments" icon="bi-people">
         <div class="tt-table-wrap">

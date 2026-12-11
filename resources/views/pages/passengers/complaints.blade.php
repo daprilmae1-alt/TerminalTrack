@@ -3,7 +3,7 @@
 @section('title', 'Complaints')
 
 @section('content')
-    <x-page-banner title="Passengers" subtitle="Manage passenger complaints and feedback." />
+    <x-page-banner title="Complaints" subtitle="Manage passenger complaints and feedback." />
 
     <x-filter-bar>
         <div class="tt-field">
@@ -28,13 +28,11 @@
         </div>
     </x-filter-bar>
 
-    <x-card title="Complaints" icon="bi-chat-left">
-        <x-slot:actions>
-            <a href="{{ route('passengers.complaints.create') }}" class="tt-btn tt-btn--primary">
-                <i class="bi bi-plus-lg"></i> New Complaint
-            </a>
-        </x-slot:actions>
+    @if (session('success'))
+        <div class="cp-success">{{ session('success') }}</div>
+    @endif
 
+    <x-card title="Complaints" icon="bi-chat-left">
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
@@ -49,7 +47,22 @@
                             <td>{{ $c['subject'] }}</td>
                             <td>{{ $c['date'] }}</td>
                             <td><x-status-badge :status="$c['status']" /></td>
-                            <td><x-row-actions /></td>
+                            <td>
+                                <div class="cp-actions">
+                                    <x-row-actions :view="route('passengers.complaints.show', $c['no'])" :edit="false" />
+
+                                    @if ($c['status'] !== 'Resolved')
+                                        <form action="{{ route('passengers.complaints.resolve', $c['no']) }}" method="POST"
+                                              onsubmit="return confirm('Mark this complaint as resolved?')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="cp-resolve" title="Resolve">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="tt-empty">No complaints found.</td></tr>

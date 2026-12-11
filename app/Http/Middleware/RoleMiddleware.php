@@ -21,9 +21,10 @@ class RoleMiddleware
     public static function homeFor($user): string
     {
         return match ($user->role) {
-            'admin'     => route('admin.dashboard'),      // change to your real admin route name
-            'conductor' => route('conductor.dashboard'),  // change to yours, or use 'user.dashboard' for now
-            default     => route('user.dashboard'),
+            'admin'     => route('dashboard.admin'),
+            'conductor' => route('dashboard.conductor'),
+            'company'   => route('company.dashboard'),
+            default     => route('dashboard.user'),
         };
     }
 }

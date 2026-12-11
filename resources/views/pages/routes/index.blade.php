@@ -27,10 +27,6 @@
     </x-filter-bar>
 
     <x-card title="Routes" icon="bi-signpost-split">
-        <x-slot:actions>
-            <a href="{{ route('routes.create') }}" class="tt-btn tt-btn--primary"><i class="bi bi-plus-lg"></i> Add Route</a>
-        </x-slot:actions>
-
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
@@ -45,7 +41,7 @@
                             <td>{{ $route['destination'] }}</td>
                             <td>{{ $route['distance'] }}</td>
                             <td><x-status-badge :status="$route['status']" /></td>
-                            <td><x-row-actions :view="false" :edit="route('routes.edit', $route['id'] ?? $loop->iteration)" /></td>
+                            <td><x-row-actions :edit="false" :view="route('routes.show', $route['id'] ?? $loop->iteration)" /></td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="tt-empty">No routes found.</td></tr>

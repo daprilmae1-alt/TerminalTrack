@@ -4,7 +4,7 @@
     // Maps every status / type label used in the design to a colour variant.
     $variants = [
         'ok'     => ['active', 'completed', 'confirmed', 'found', 'boarded', 'resolved', 'refunded'],
-        'warn'   => ['pending', 'loading', 'on trip', 'unpaid'],
+        'warn'   => ['pending', 'loading', 'on trip', 'unpaid', 'unassigned', 'standby', 'about to depart'],
         'bad'    => ['inactive', 'cancelled', 'urgent'],
         'info'   => ['on queue', 'departed', 'assigned', 'scheduled', 'service'],
         'purple' => ['lost'],

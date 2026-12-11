@@ -6,15 +6,15 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
-
-abstract class Controller
-{
-    //
-}
 
 class AuthController extends Controller
 {
+    
+    private const SIGNUP_ROLES = ['user', 'admin', 'conductor', 'company'];
+
     public function showLogin()
     {
         return view('auth.login');
@@ -23,7 +23,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $data = $request->validate([
-            'role'     => ['required', 'in:user,admin,conductor'],
+            'role'     => ['required', 'in:user,admin,conductor,company'],
             'login'    => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
@@ -38,6 +38,12 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
+
+            $user = $request->user();
+            if ($user->role === 'company' && $user->company?->status === 'inactive') {
+                $user->company->update(['status' => 'active']);
+            }
+
             return redirect()->intended(route('dashboard'));
         }
 
@@ -54,21 +60,33 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:users,username'],
-            'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'first_name' => ['required', 'string', 'max:60'],
+            'last_name'  => ['required', 'string', 'max:60'],
+            'email'      => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone'      => ['nullable', 'string', 'regex:/^[0-9+\-\s()]{7,20}$/'],
+            'password'   => ['required', 'confirmed', Password::min(8)],
+            'role'       => ['required', Rule::in(self::SIGNUP_ROLES)],
+            'terms'      => ['accepted'],
+        ], [
+            'phone.regex'    => 'Enter a valid phone number.',
+            'terms.accepted' => 'You must agree to the Terms and Conditions and Privacy Policy.',
         ]);
 
-        // Public registration always creates a passenger account.
-        // Admin and conductor accounts are created by an administrator.
-        $user = User::create([
-            'name'     => $data['name'],
-            'username' => $data['username'],
+        $base = Str::slug(Str::before($data['email'], '@'), '') ?: 'user';
+        $username = $base;
+        for ($i = 1; User::where('username', $username)->exists(); $i++) {
+            $username = $base . $i;
+        }
+
+        $user = new User();
+        $user->forceFill([
+            'name'     => trim($data['first_name'] . ' ' . $data['last_name']),
+            'username' => $username,
             'email'    => $data['email'],
+            'phone'    => $data['phone'] ?? null,
+            'role'     => $data['role'],
             'password' => Hash::make($data['password']),
-            'role'     => 'user',
-        ]);
+        ])->save();
 
         Auth::login($user);
         $request->session()->regenerate();

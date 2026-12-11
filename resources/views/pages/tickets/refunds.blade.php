@@ -3,7 +3,7 @@
 @section('title', 'Cancellations / Refunds')
 
 @section('content')
-    <x-page-banner title="Cancellations/Refunds" subtitle="Process ticket cancellations and refunds." />
+    <x-page-banner title="Cancellations/Refunds" subtitle="View ticket cancellations and refunds." />
 
     <x-filter-bar>
         <div class="tt-field">
@@ -29,12 +29,6 @@
     </x-filter-bar>
 
     <x-card title="Cancellations / Refunds" icon="bi-ticket-perforated">
-        <x-slot:actions>
-            <a href="{{ route('tickets.refunds.create') }}" class="tt-btn tt-btn--primary">
-                <i class="bi bi-plus-lg"></i> Process Refund
-            </a>
-        </x-slot:actions>
-
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
@@ -50,7 +44,11 @@
                             <td>{{ $r['date'] }}</td>
                             <td>₱{{ number_format($r['amount'], 2) }}</td>
                             <td><x-status-badge :status="$r['status']" /></td>
-                            <td><x-row-actions /></td>
+                            <td>
+                                <a href="{{ route('tickets.refunds.show', $loop->iteration) }}" class="tt-btn tt-btn--primary tt-btn--sm" title="View">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
                         </tr>
                     @empty
                         <tr><td colspan="8" class="tt-empty">No cancellations found.</td></tr>

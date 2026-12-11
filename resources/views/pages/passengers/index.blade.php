@@ -37,13 +37,13 @@
         </div>
     </x-filter-bar>
 
-    <x-card title="Passengers" icon="bi-people">
-        <x-slot:actions>
-            <a href="{{ route('passengers.create') }}" class="tt-btn tt-btn--primary">
-                <i class="bi bi-plus-lg"></i> Add Passenger
-            </a>
-        </x-slot:actions>
+    @if (session('success'))
+        <div style="margin-bottom:1rem;padding:.8rem 1rem;background:#d7f5e3;border:1px solid #a8e3c2;border-radius:8px;color:#1a7f4b;">
+            {{ session('success') }}
+        </div>
+    @endif
 
+    <x-card title="Passengers" icon="bi-people">
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>
@@ -59,7 +59,7 @@
                             <td>{{ $p['route'] }}</td>
                             <td>{{ $p['last_trip'] }}</td>
                             <td><x-status-badge :status="$p['status']" /></td>
-                            <td><x-row-actions /></td>
+                            <td><x-row-actions :view="route('passengers.show', $p['id'])" :edit="false" /></td>
                         </tr>
                     @empty
                         <tr><td colspan="8" class="tt-empty">No passengers found.</td></tr>

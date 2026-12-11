@@ -2,27 +2,52 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
 {
+    private function onlineIds(): array
+    {
+        return DB::table('sessions')->whereNotNull('user_id')
+            ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime', 120))->timestamp)
+            ->pluck('user_id')->all();
+    }
+
+    private function userRow(User $u, array $online): array
+    {
+        return [
+            'id'         => $u->id,
+            'name'       => $u->name,
+            'email'      => $u->email,
+            'contact'    => $u->phone ?? '',
+            'username'   => $u->username ?? '',
+            'position'   => ucfirst($u->role ?? 'user'),
+            'status'     => in_array($u->id, $online) ? 'Active' : 'Inactive',
+            'address'    => $u->address ?? '',
+            'created_at' => (string) $u->created_at,
+            'updated_at' => (string) $u->updated_at,
+        ];
+    }
+
     public function index()
     {
-        // Sample data from the design – replace with User::paginate().
-        $users = [
-            ['name' => 'John Doe',    'email' => 'john@ttms.com',  'position' => 'Conductor', 'status' => 'Active'],
-            ['name' => 'Jane Smith',  'email' => 'jane@ttms.com',  'position' => 'Conductor', 'status' => 'Inactive'],
-            ['name' => 'James Smith', 'email' => 'james@ttms.com', 'position' => 'Conductor', 'status' => 'Active'],
-            ['name' => 'John Doe',    'email' => 'john@ttms.com',  'position' => 'Conductor', 'status' => 'Active'],
-            ['name' => 'John Doe',    'email' => 'james@ttms.com', 'position' => 'Conductor', 'status' => 'Active'],
-            ['name' => 'Jane Smith',  'email' => 'jane@ttms.com',  'position' => 'Conductor', 'status' => 'Inactive'],
-        ];
+        $online = $this->onlineIds();
+        // Registered companies and users only (admins are left out)
+        $users = User::orderBy('name')->get()
+            ->reject(fn ($u) => strtolower((string) $u->role) === 'admin')
+            ->map(function ($u) use ($online) {
+                $row     = $this->userRow($u, $online);
+                $company = optional($u->company)->name;
+                if ($company) $row['name'] = $company . ' (' . $u->name . ')';
+                return $row;
+            })->values()->all();
 
         return view('pages.users.index', compact('users'));
     }
 
-        // Display Add New User page
     public function create()
     {
         return view('pages.users.create', [
@@ -31,41 +56,24 @@ class UserController extends Controller
         ]);
     }
 
-    // Save the new user
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'name'      => 'required|string|max:255',
-            'email'     => 'required|email|max:255|unique:users,email',
-            'contact'   => 'required|string|max:20',
-            'username'  => 'required|string|max:50|unique:users,username',
-            'position'  => 'required|in:conductor,admin,user',
-            'password'  => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
-            'status'    => 'required|in:active,inactive',
-            'address'   => 'nullable|string|max:500',
-        ], [
-            'position.required'  => 'Please select a position.',
-            'password.confirmed' => 'The password confirmation does not match.',
+        $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|max:255|unique:users,email',
+            'contact'  => 'required|string|max:20',
+            'username' => 'required|string|max:50',
+            'position' => 'required|in:conductor,admin,user',
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'status'   => 'required|in:active,inactive',
+            'address'  => 'nullable|string|max:500',
         ]);
 
-        // TODO: save to your database. Adjust the column names to match your users table:
-        // \App\Models\User::create([
-        //     'name'     => $data['name'],
-        //     'email'    => $data['email'],
-        //     'contact'  => $data['contact'],
-        //     'username' => $data['username'],
-        //     'role'     => $data['position'],
-        //     'password' => \Illuminate\Support\Facades\Hash::make($data['password']),
-        //     'status'   => $data['status'],
-        //     'address'  => $data['address'] ?? null,
-        // ]);
-
-        return redirect()->route('users.index')->with('success', 'User created successfully.');
+        return redirect()->route('users.index')->with('error', 'Saving new users is not connected yet.');
     }
 
     public function roles()
     {
-        // Starter permission matrix for the "Roles & Permissions" page.
         $modules = ['Dashboard', 'Schedule', 'Routes', 'Vehicles', 'Tickets', 'Passengers', 'Finance', 'Announcements', 'Reports', 'User Management'];
         $roles = [
             'Administrator' => $modules,
@@ -77,63 +85,31 @@ class UserController extends Controller
         return view('pages.users.roles', compact('modules', 'roles'));
     }
 
-        // Sample users (replace with Eloquent queries later)
-    private function usersData(): array
-    {
-        return [
-            1 => ['id' => 1, 'name' => 'John Doe',    'email' => 'john@ttms.com',  'contact' => '09171234567', 'username' => 'johndoe',  'position' => 'Conductor', 'status' => 'Active',   'address' => '', 'created_at' => '2025-05-20 10:30:45', 'updated_at' => '2025-06-01 14:20:18'],
-            2 => ['id' => 2, 'name' => 'Jane Smith',  'email' => 'jane@ttms.com',  'contact' => '09181234567', 'username' => 'janesmith', 'position' => 'Conductor', 'status' => 'Inactive', 'address' => '', 'created_at' => '2025-05-21 09:15:10', 'updated_at' => '2025-06-01 11:05:42'],
-            3 => ['id' => 3, 'name' => 'James Smith', 'email' => 'james@ttms.com', 'contact' => '09191234567', 'username' => 'jamessmith','position' => 'Conductor', 'status' => 'Active',   'address' => '', 'created_at' => '2025-05-22 08:45:30', 'updated_at' => '2025-06-02 09:10:05'],
-            4 => ['id' => 4, 'name' => 'John Doe',    'email' => 'john@ttms.com',  'contact' => '09171234567', 'username' => 'johndoe2', 'position' => 'Conductor', 'status' => 'Active',   'address' => '', 'created_at' => '2025-05-23 13:20:00', 'updated_at' => '2025-06-02 15:30:11'],
-            5 => ['id' => 5, 'name' => 'John Doe',    'email' => 'james@ttms.com', 'contact' => '09171234567', 'username' => 'johndoe3', 'position' => 'Conductor', 'status' => 'Active',   'address' => '', 'created_at' => '2025-05-24 16:40:22', 'updated_at' => '2025-06-03 10:00:00'],
-            6 => ['id' => 6, 'name' => 'Jane Smith',  'email' => 'jane@ttms.com',  'contact' => '09181234567', 'username' => 'janesmith2','position' => 'Conductor', 'status' => 'Inactive', 'address' => '', 'created_at' => '2025-05-25 07:55:12', 'updated_at' => '2025-06-03 12:45:30'],
-        ];
-    }
-
-    private function userFind($id): ?array
-    {
-        return $this->usersData()[(int) $id] ?? null;
-    }
-
-    // Display View User page
     public function show($id)
     {
-        $user = $this->userFind($id);
-        abort_if(! $user, 404);
-
-        return view('pages.users.show', compact('user'));
+        return view('pages.users.show', ['user' => $this->userRow(User::findOrFail($id), $this->onlineIds())]);
     }
 
-    // Display Edit User page
     public function edit($id)
     {
-        $user = $this->userFind($id);
-        abort_if(! $user, 404);
-
         return view('pages.users.edit', [
-            'user'      => $user,
+            'user'      => $this->userRow(User::findOrFail($id), $this->onlineIds()),
             'positions' => ['Conductor', 'Admin', 'User'],
             'statuses'  => ['Active', 'Inactive'],
         ]);
     }
 
-    // Save the changes
     public function update(Request $request, $id)
     {
-        abort_if(! $this->userFind($id), 404);
+        $user = User::findOrFail($id);
 
         $data = $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|max:255',
-            'contact'  => 'nullable|string|max:20',
-            'username' => 'required|string|max:50',
-            'position' => 'required|in:Conductor,Admin,User',
-            'status'   => 'required|in:Active,Inactive',
-            'address'  => 'nullable|string|max:500',
+            'name'  => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
         ]);
 
-        // TODO: save to your database, e.g. User::findOrFail($id)->update($data);
+        $user->forceFill($data)->save();
 
-        return redirect()->route('users.show', $id)->with('success', 'User updated successfully.');
+        return redirect()->route('users.show', $id)->with('success', 'Name and email updated.');
     }
 }

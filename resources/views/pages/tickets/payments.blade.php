@@ -3,7 +3,7 @@
 @section('title', 'Payments')
 
 @section('content')
-    <x-page-banner title="Payments" subtitle="View and manage payment records." />
+    <x-page-banner title="Payments" subtitle="View payment records." />
 
     <x-filter-bar>
         <div class="tt-field">
@@ -31,12 +31,6 @@
     </x-filter-bar>
 
     <x-card title="Payments" icon="bi-credit-card-2-front">
-        <x-slot:actions>
-            <a href="{{ route('tickets.payments.create') }}" class="tt-btn tt-btn--primary">
-                <i class="bi bi-plus-lg"></i> New Payment
-            </a>
-        </x-slot:actions>
-
         <div class="tt-table-wrap">
             <table class="tt-table">
                 <thead>

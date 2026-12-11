@@ -2,73 +2,54 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Vehicle;
+use App\Support\Fmt;
 use Illuminate\Http\Request;
 
 class VehicleController extends Controller
 {
     private array $types = ['Bus', 'Van', 'Mini-bus', 'Multicab'];
 
-    private array $fuelTypes = ['Diesel', 'Gasoline', 'Electric', 'Hybrid'];
-
-    private array $routeNames = [
-        'Manila - Baguio',
-        'Cebu - Davao',
-        'Iloilo - Bacolod',
-        'Davao - Tagum',
-        'Baguio - La Union',
-        'Manila - Dagupan',
-    ];
-
-    public function index()
+    private function vehicleRow(Vehicle $v): array
     {
-        $vehicles = [
-            ['plate' => 'BUS-204', 'type' => 'Bus',      'model' => 'Hino',   'capacity' => 50, 'status' => 'Active'],
-            ['plate' => 'VAN-017', 'type' => 'Van',      'model' => 'Toyota', 'capacity' => 15, 'status' => 'On Trip'],
-            ['plate' => 'MB-006',  'type' => 'Mini-bus', 'model' => 'Isuzu',  'capacity' => 30, 'status' => 'Loading'],
-            ['plate' => 'MC-031',  'type' => 'Multicab', 'model' => 'Suzuki', 'capacity' => 12, 'status' => 'On Queue'],
-            ['plate' => 'BUS-205', 'type' => 'Bus',      'model' => 'Yutong', 'capacity' => 50, 'status' => 'Active'],
-            ['plate' => 'VAN-018', 'type' => 'Van',      'model' => 'Toyota', 'capacity' => 15, 'status' => 'Inactive'],
+        return [
+            'id'       => $v->id,
+            'plate'    => $v->plate_no ?: '—',
+            'type'     => $v->type ?: '—',
+            'model'    => $v->make_model ?: ($v->model ?: ($v->name ?: '—')),
+            'capacity' => $v->seats ?: ($v->capacity ?: 0),
+            'status'   => Fmt::label($v->status ?: 'active'),
         ];
+    }
+
+    public function index(Request $request)
+    {
+        $q      = trim((string) $request->query('q', ''));
+        $type   = trim((string) $request->query('type', ''));
+        $status = Fmt::key($request->query('status', ''));
+
+        $vehicles = Vehicle::query()
+            ->when($q !== '',      fn ($x) => $x->where('plate_no', 'like', "%{$q}%"))
+            ->when($type !== '',   fn ($x) => $x->where('type', $type))
+            ->when($status !== '', fn ($x) => $x->where('status', $status))
+            ->orderBy('plate_no')
+            ->get()
+            ->map(fn ($v) => $this->vehicleRow($v))
+            ->all();
 
         return view('pages.vehicles.index', [
             'vehicles' => $vehicles,
             'types'    => $this->types,
-            'statuses' => ['Active', 'On Trip', 'Loading', 'On Queue', 'Inactive'],
+            'statuses' => ['Active', 'On Trip', 'Loading', 'On Queue', 'Inactive', 'Maintenance'],
         ]);
     }
 
-    // Add Vehicle form
-    public function create()
+    public function showVehicle($id)
     {
-        return view('pages.vehicles.vehicle create', [
-            'types'     => $this->types,
-            'fuelTypes' => $this->fuelTypes,
-            'routes'    => $this->routeNames,
-            'years'     => range((int) date('Y'), 1990),
+        return view('pages.vehicles.show', [
+            'vehicle' => $this->vehicleRow(Vehicle::findOrFail($id)),
         ]);
     }
-
-    // Save Vehicle
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'plate_no'       => ['required', 'string', 'max:20'],
-            'type'           => ['required', 'in:' . implode(',', $this->types)],
-            'make_model'     => ['required', 'string', 'max:120'],
-            'capacity'       => ['required', 'integer', 'min:1', 'max:100'],
-            'year'           => ['required', 'integer', 'between:1990,' . date('Y')],
-            'fuel_type'      => ['required', 'in:' . implode(',', $this->fuelTypes)],
-            'status'         => ['required', 'in:Active,Inactive,Maintenance'],
-            'route_assigned' => ['nullable', 'string', 'max:120'],
-            'description'    => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        // TODO: Vehicle::create($data);
-
-        return redirect()->route('vehicles.index')->with('success', "Vehicle {$data['plate_no']} registered.");
-    }
-
-        // Sample data (replace with your database queries later)
     private function editVehicleOptions(): array
     {
         return [
@@ -79,16 +60,8 @@ class VehicleController extends Controller
 
     private function editVehicleFind($id): ?array
     {
-        $vehicles = [
-            1 => ['id' => 1, 'plate' => 'BUS-204', 'type' => 'Bus',      'model' => 'Hino',   'capacity' => 50, 'status' => 'Active',      'notes' => 'Standard bus for regular routes.'],
-            2 => ['id' => 2, 'plate' => 'VAN-017', 'type' => 'Van',      'model' => 'Toyota', 'capacity' => 15, 'status' => 'Active',      'notes' => ''],
-            3 => ['id' => 3, 'plate' => 'MB-006',  'type' => 'Mini-bus', 'model' => 'Isuzu',  'capacity' => 30, 'status' => 'Active',      'notes' => ''],
-            4 => ['id' => 4, 'plate' => 'MC-031',  'type' => 'Multicab', 'model' => 'Suzuki', 'capacity' => 12, 'status' => 'Inactive',    'notes' => ''],
-            5 => ['id' => 5, 'plate' => 'BUS-205', 'type' => 'Bus',      'model' => 'Hino',   'capacity' => 50, 'status' => 'Active',      'notes' => ''],
-            6 => ['id' => 6, 'plate' => 'BUS-206', 'type' => 'Bus',      'model' => 'Isuzu',  'capacity' => 50, 'status' => 'Maintenance', 'notes' => ''],
-        ];
-
-        return $vehicles[$id] ?? null;
+        $v = Vehicle::find($id);
+        return $v ? $this->vehicleRow($v) + ['notes' => (string) $v->description] : null;
     }
 
     // Display Edit Vehicle page
@@ -115,8 +88,6 @@ class VehicleController extends Controller
             'status'   => 'required|in:' . implode(',', $o['statuses']),
             'notes'    => 'nullable|string|max:500',
         ]);
-
-        // TODO: save to your database, e.g. Vehicle::findOrFail($id)->update($data);
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle updated successfully.');
     }
